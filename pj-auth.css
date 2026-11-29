@@ -121,3 +121,7 @@
 .pjA-bk{border:1px solid #cbd5e1;background:transparent;color:inherit;font:inherit;font-weight:600;font-size:.85rem;padding:7px 14px;border-radius:99px;cursor:pointer}
 .pjA-bk:hover{border-color:#2563eb;color:#2563eb}
 :root[data-hub="dark"] .pjA-bk{border-color:#2a3470}
+
+/* toast fallback for pages without the tools stylesheet */
+#pjAToast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,30px);background:#0f172a;color:#fff;padding:10px 20px;border-radius:99px;font-size:.85rem;opacity:0;pointer-events:none;transition:.25s;z-index:300}
+#pjAToast.on{opacity:1;transform:translate(-50%,0)}

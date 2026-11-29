@@ -15,7 +15,7 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function opts(a, ph) { return (ph ? '<option value="">' + ph + '</option>' : '') + a.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join(''); }
   function chips(name, a) { return a.map(function (x) { return '<label><input type="checkbox" name="' + name + '" value="' + esc(x) + '">' + esc(x) + '</label>'; }).join(''); }
-  function toast(m) { var t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 2600); }
+  function toast(m) { var t = document.getElementById('toast') || document.getElementById('pjAToast'); if (!t) { t = document.createElement('div'); t.id = 'pjAToast'; t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.classList.add('on'); setTimeout(function () { t.classList.remove('on'); }, 2600); }
 
   /* ---------- Firebase ---------- */
   function cfg() {
@@ -30,9 +30,8 @@
     return Promise.all([
       import(CDN + 'firebase-app.js'), import(CDN + 'firebase-auth.js'), import(CDN + 'firebase-firestore.js')
     ]).then(function (m) {
-      /* Tools Hub apna alag Firebase app (alag login session) use karta hai, taaki portfolio/app se sign out hone par yahan logout na ho */
-      var found = m[0].getApps().filter(function (a) { return a.name === 'toolsHub'; })[0];
-      var app = found || m[0].initializeApp(conf, 'toolsHub');
+      /* Portfolio, Tools aur AI sab ek hi Firebase login session share karte hain (ek baar sign in, sab jagah use) */
+      var app = m[0].getApps().length ? m[0].getApp() : m[0].initializeApp(conf);
       fb = { app: app, A: m[1], F: m[2], auth: m[1].getAuth(app), db: m[2].getFirestore(app) };
       return fb;
     });
@@ -258,9 +257,13 @@
     };
     return m[c] || (er && er.message) || 'Kuch galat hua.';
   }
+  var waiters = [];
+  function flush() { if (!user) return; waiters.splice(0).forEach(function (fn) { try { fn(user); } catch (e) { } }); }
+  function requireLogin() { return new Promise(function (res) { if (user) return res(user); waiters.push(res); show('log'); }); }
   function done() {
     var h = pendingHash; hide();
     if (h) location.hash = h;
+    flush();
   }
 
   /* ---------- Gate + nav ---------- */
@@ -272,9 +275,9 @@
     show('log'); toast('Tool use karne ke liye pehle Sign In / Register kijiye');
   }
   function paintNav() {
-    var box = $('.hub-actions'); if (!box) return;
+    var slot = $('[data-pj-auth]'), box = slot || $('.hub-actions'); if (!box) return;
     var el = document.getElementById('pjAnav');
-    if (!el) { el = document.createElement('div'); el.id = 'pjAnav'; el.className = 'pjA-user'; box.insertBefore(el, box.firstChild); }
+    if (!el) { el = document.createElement('div'); el.id = 'pjAnav'; el.className = 'pjA-user'; if (slot) slot.appendChild(el); else box.insertBefore(el, box.firstChild); }
     if (user) {
       var n = (profile && profile.fullName) || user.displayName || user.email, ph = profile && profile.photo;
       el.innerHTML = '<button type="button" class="pjA-avbtn" id="pjAav" title="My Account" aria-label="My Account">' +
@@ -295,7 +298,7 @@
     popHide();
     if (m === 'logout') return doLogout();
     if (m === 'tools') return goTools();
-    if (m === 'site') { window.location.href = 'index.html'; return; }
+    if (m === 'site') { if (/pj-tools|\/app\//.test(location.pathname)) window.location.href = 'index.html'; else window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     editing = false; pendingPhoto = ''; welcomeMsg = '';
     drShow(m);
   }
@@ -347,6 +350,7 @@
   }
   function goTools() {
     drHide();
+    if (!document.getElementById('toolsGrid')) { window.location.href = 'pj-tools.html'; return; }
     var sc = function () { var e = document.getElementById('toolsGrid'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     var h = location.hash; if (h && h !== '#/' && h !== '#') { location.hash = '#/'; setTimeout(sc, 350); } else sc();
   }
@@ -537,12 +541,12 @@
     if (!cfg()) { console.warn('[pj-auth] Firebase config missing – fill pj-auth-config.js'); return; }
     loadFb().then(function (f) {
       f.A.onAuthStateChanged(f.auth, function (u) {
-        user = u; profile = null;
+        user = u; profile = null; flush();
         if (u) f.F.getDoc(f.F.doc(f.db, C.usersCollection || 'toolUsers', u.uid)).then(function (s) { profile = s.exists() ? s.data() : null; paintNav(); }).catch(function () { });
         paintNav(); if (!u) gate(); else if (pendingHash && ov && !ov.hidden) done();
       });
     }).catch(function (e) { console.warn('[pj-auth]', e); });
   }
-  window.PJAuth = { show: show, isLoggedIn: function () { return !!user; } };
+  window.PJAuth = { show: show, isLoggedIn: function () { return !!user; }, require: requireLogin, user: function () { return user; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
