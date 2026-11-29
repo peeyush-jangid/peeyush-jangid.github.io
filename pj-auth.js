@@ -331,7 +331,7 @@
   }
   function drBuild() {
     dr = document.createElement('div'); dr.className = 'pjA-dov'; dr.hidden = true;
-    dr.innerHTML = '<aside class="pjA-drawer pjA-box" role="dialog" aria-label="Account menu"><button class="pjA-x" id="pjDx" type="button" aria-label="Close">×</button><div class="pjA-dhead" id="pjDh"></div><nav class="pjA-dnav" id="pjDn"></nav><div class="pjA-dbody" id="pjDb"></div></aside>';
+    dr.innerHTML = '<aside class="pjA-drawer pjA-box" role="dialog" aria-label="Account menu"><button class="pjA-x" id="pjDx" type="button" aria-label="Close">×</button><div class="pjA-dbody" id="pjDb"></div></aside>';
     document.body.appendChild(dr);
     dr.addEventListener('mousedown', function (e) { if (e.target === dr) drHide(); });
     $('#pjDx').onclick = drHide;
@@ -348,21 +348,7 @@
     var h = location.hash; if (h && h !== '#/' && h !== '#') { location.hash = '#/'; setTimeout(sc, 350); } else sc();
   }
   function drRender() {
-    var p = profile || {}, nm = p.fullName || user.displayName || user.email;
-    $('#pjDh').innerHTML = '<div class="pjA-dav">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : esc(nm.charAt(0).toUpperCase())) + '</div><div><b>' + esc(nm) + '</b><small>' + esc(user.email) + '</small></div>';
-    $('#pjDn').innerHTML = MENU.map(function (m) {
-      return '<button type="button" data-m="' + m[0] + '" class="' + (m[0] === drView ? 'on' : '') + (m[0] === 'logout' ? ' out' : '') + '"><span>' + m[1] + '</span>' + m[2] + '</button>';
-    }).join('');
-    Array.prototype.forEach.call(document.querySelectorAll('#pjDn button'), function (b) {
-      b.onclick = function () {
-        var m = b.getAttribute('data-m');
-        if (m === 'logout') return doLogout();
-        if (m === 'tools') return goTools();
-        if (m === 'site') { window.location.href = 'index.html'; return; }
-        editing = false; pendingPhoto = ''; welcomeMsg = m === 'profile' ? welcomeMsg : '';
-        drView = m; drRender();
-      };
-    });
+    var p = profile || {};
     var body = $('#pjDb');
     if (drView === 'settings') drAccount(body, p);
     else if (drView === 'security') drSecurity(body);
