@@ -30,7 +30,9 @@
     return Promise.all([
       import(CDN + 'firebase-app.js'), import(CDN + 'firebase-auth.js'), import(CDN + 'firebase-firestore.js')
     ]).then(function (m) {
-      var app = m[0].getApps().length ? m[0].getApp() : m[0].initializeApp(conf);
+      /* Tools Hub apna alag Firebase app (alag login session) use karta hai, taaki portfolio/app se sign out hone par yahan logout na ho */
+      var found = m[0].getApps().filter(function (a) { return a.name === 'toolsHub'; })[0];
+      var app = found || m[0].initializeApp(conf, 'toolsHub');
       fb = { app: app, A: m[1], F: m[2], auth: m[1].getAuth(app), db: m[2].getFirestore(app) };
       return fb;
     });
