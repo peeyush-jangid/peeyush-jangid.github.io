@@ -186,7 +186,7 @@
     const start = () => {
       const n = +$('#ppn', host).value, mins = sel.value === 'c' ? Math.max(1, +$('#ppc', host).value || 5) : +sel.value;
       const qs = buildSet(id, n, bank); if (!qs.length) return toast('No questions available yet');
-      renderQuiz($('#ppq', host), qs, { minutes: mins, key, title: 'Practice test – ' + title, again: start });
+      (PJ.renderExam || renderQuiz)($('#ppq', host), qs, { minutes: mins, key, title: 'Practice test – ' + title, again: start });
       $('#ppq', host).scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     $('#ppgo', host).onclick = start;
