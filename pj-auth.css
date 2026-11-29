@@ -114,3 +114,10 @@
 .pjA-popl button span{width:22px;text-align:center}
 .pjA-user .pjA-avbtn{width:38px;height:38px;padding:0;border:2px solid #fff;border-radius:50%;background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;font-weight:700;font-size:.95rem}
 .pjA-user .pjA-avbtn img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+
+/* panel top bar: back + close */
+.pjA-dtop{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+.pjA-dtop .pjA-x{float:none}
+.pjA-bk{border:1px solid #cbd5e1;background:transparent;color:inherit;font:inherit;font-weight:600;font-size:.85rem;padding:7px 14px;border-radius:99px;cursor:pointer}
+.pjA-bk:hover{border-color:#2563eb;color:#2563eb}
+:root[data-hub="dark"] .pjA-bk{border-color:#2a3470}

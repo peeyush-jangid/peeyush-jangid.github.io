@@ -331,10 +331,11 @@
   }
   function drBuild() {
     dr = document.createElement('div'); dr.className = 'pjA-dov'; dr.hidden = true;
-    dr.innerHTML = '<aside class="pjA-drawer pjA-box" role="dialog" aria-label="Account menu"><button class="pjA-x" id="pjDx" type="button" aria-label="Close">×</button><div class="pjA-dbody" id="pjDb"></div></aside>';
+    dr.innerHTML = '<aside class="pjA-drawer pjA-box" role="dialog" aria-label="Account menu"><div class="pjA-dtop"><button class="pjA-bk" id="pjDback" type="button">← Back</button><button class="pjA-x" id="pjDx" type="button" aria-label="Close">×</button></div><div class="pjA-dbody" id="pjDb"></div></aside>';
     document.body.appendChild(dr);
     dr.addEventListener('mousedown', function (e) { if (e.target === dr) drHide(); });
     $('#pjDx').onclick = drHide;
+    $('#pjDback').onclick = function () { drHide(); if (pop && !pop.hidden) return; popToggle(); };
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && dr && !dr.hidden) drHide(); });
   }
   function drShow(v) { if (!user) return show('log'); if (!dr) drBuild(); drView = v || 'profile'; drRender(); dr.hidden = false; document.body.style.overflow = 'hidden'; }
