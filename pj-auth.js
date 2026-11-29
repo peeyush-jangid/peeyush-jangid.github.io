@@ -47,6 +47,7 @@
       /* REGISTER */
       '<form id="pjAReg" novalidate>' +
       '<h2>Create Account</h2><p class="pjA-sub">Sabhi tools use karne ke liye pehle register kijiye.</p>' +
+      '<button type="button" class="pjA-gbtn" data-g="reg"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button><div class="pjA-or"><span>ya email se</span></div>' +
       '<div class="pjA-g">' +
       '<div><label>First Name <i>*</i></label><input type="text" id="rF" autocomplete="given-name"></div>' +
       '<div><label>Middle Name</label><input type="text" id="rM" autocomplete="additional-name"></div>' +
@@ -72,6 +73,7 @@
       /* LOGIN */
       '<form id="pjALog" novalidate hidden>' +
       '<h2>Sign In</h2><p class="pjA-sub">Tools use karne ke liye login kijiye.</p>' +
+      '<button type="button" class="pjA-gbtn" data-g="log"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.5 14.5 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.9-6.1A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>Continue with Google</button><div class="pjA-or"><span>ya email se</span></div>' +
       '<div class="pjA-g"><div class="full"><label>Email ID</label><input type="email" id="lE" autocomplete="username"></div>' +
       '<div class="full"><label>Password</label><input type="password" id="lP" autocomplete="current-password"></div></div>' +
       '<div class="pjA-msg" id="lMsg"></div>' +
@@ -93,6 +95,7 @@
     $('#pjAReg').onsubmit = register;
     $('#pjALog').onsubmit = login;
     $('#lForgot').onclick = forgot;
+    Array.prototype.forEach.call(ov.querySelectorAll('.pjA-gbtn'), function (b) { b.onclick = function () { googleAuth(b.getAttribute('data-g') === 'reg' ? 'rMsg' : 'lMsg'); }; });
   }
   function show(mode) { if (!ov) build(); swap(mode || 'reg'); ov.hidden = false; document.body.style.overflow = 'hidden'; }
   function hide() { if (ov) ov.hidden = true; document.body.style.overflow = ''; pendingHash = null; }
@@ -182,7 +185,7 @@
     loadFb().then(function (f) {
       return f.A.createUserWithEmailAndPassword(f.auth, d.email, p).then(function (cr) {
         var name = [d.firstName, d.middleName, d.lastName].filter(Boolean).join(' ');
-        d.fullName = name; d.photo = photoData; d.emailVerified = true; d.termsAccepted = true;
+        d.fullName = name; d.photo = photoData; d.emailVerified = true; d.termsAccepted = true; d.provider = 'password'; d.profileComplete = true;
         d.uid = cr.user.uid; d.createdAt = f.F.serverTimestamp(); d.lastLogin = f.F.serverTimestamp();
         return f.A.updateProfile(cr.user, { displayName: name }).catch(function () { })
           .then(function () { return f.F.setDoc(f.F.doc(f.db, C.usersCollection || 'toolUsers', cr.user.uid), d); });
@@ -206,6 +209,32 @@
       .catch(function (er) { setMsg('lMsg', nice(er), 'err'); })
       .then(function () { btn.disabled = false; });
   }
+  function googleAuth(msgId) {
+    var col = C.usersCollection || 'toolUsers';
+    setMsg(msgId, 'Google se connect ho raha hai…');
+    loadFb().then(function (f) {
+      return f.A.signInWithPopup(f.auth, new f.A.GoogleAuthProvider()).then(function (cr) {
+        var u = cr.user, ref = f.F.doc(f.db, col, u.uid);
+        return f.F.getDoc(ref).then(function (sn) {
+          if (sn.exists()) {
+            return f.F.setDoc(ref, { lastLogin: f.F.serverTimestamp() }, { merge: true }).catch(function () { }).then(function () { return { u: u, isNew: false, data: sn.data() }; });
+          }
+          var parts = (u.displayName || '').trim().split(/\s+/).filter(Boolean);
+          var d = {
+            uid: u.uid, firstName: parts[0] || '', middleName: parts.length > 2 ? parts.slice(1, -1).join(' ') : '', lastName: parts.length > 1 ? parts[parts.length - 1] : '',
+            fullName: u.displayName || u.email, email: (u.email || '').toLowerCase(), mobile: '', country: '', state: '', city: '', categories: [], purposes: [],
+            photo: u.photoURL || '', emailVerified: true, termsAccepted: true, provider: 'google', profileComplete: false,
+            createdAt: f.F.serverTimestamp(), lastLogin: f.F.serverTimestamp()
+          };
+          return f.F.setDoc(ref, d).then(function () { return { u: u, isNew: true, data: d }; });
+        });
+      });
+    }).then(function (r) {
+      user = r.u; profile = r.data; paintNav(); setMsg(msgId, '');
+      if (r.isNew) { done(); editing = true; welcomeMsg = 'Swagat hai! Apni profile poori kijiye (mobile, location, category aur purpose).'; drShow('profile'); }
+      else { toast('Welcome back!'); done(); }
+    }).catch(function (er) { setMsg(msgId, nice(er), 'err'); });
+  }
   function forgot() {
     var em = $('#lE').value.trim().toLowerCase();
     if (!validEmail(em)) return setMsg('lMsg', 'Pehle apna email ID daaliye.', 'err');
@@ -220,7 +249,10 @@
       'auth/invalid-credential': 'Email ya password galat hai.', 'auth/wrong-password': 'Password galat hai.',
       'auth/user-not-found': 'Is email se account nahi mila.', 'auth/weak-password': 'Password kamzor hai.',
       'auth/too-many-requests': 'Bahut koshish ho gayi, thodi der baad try karein.', 'auth/network-request-failed': 'Internet check kijiye.',
-      'permission-denied': 'Firestore rules me permission nahi hai.'
+      'permission-denied': 'Firestore rules me permission nahi hai.',
+      'auth/popup-closed-by-user': 'Google window band kar di gayi.', 'auth/popup-blocked': 'Popup block hai, browser me allow karein.',
+      'auth/operation-not-allowed': 'Firebase me ye sign-in method enable nahi hai.', 'auth/unauthorized-domain': 'Ye domain Firebase Authorized domains me add karein.',
+      'auth/requires-recent-login': 'Dobara login karke phir try karein.', 'auth/account-exists-with-different-credential': 'Is email se doosre tareeke se account bana hai.'
     };
     return m[c] || (er && er.message) || 'Kuch galat hua.';
   }
@@ -245,17 +277,53 @@
       var n = (profile && profile.fullName) || user.displayName || user.email, ph = profile && profile.photo;
       el.innerHTML = '<button type="button" class="pjA-avbtn" id="pjAav" title="My Account" aria-label="My Account">' +
         (ph ? '<img src="' + esc(ph) + '" alt="">' : esc(n.charAt(0).toUpperCase())) + '</button>';
-      $('#pjAav').onclick = function () { drShow('profile'); };
+      $('#pjAav').onclick = function (e) { e.stopPropagation(); popToggle(); };
     } else {
       el.innerHTML = '<button type="button" class="pjA-navbtn" id="pjAin">Sign In</button>';
       $('#pjAin').onclick = function () { show('log'); };
     }
+    if (pop && !pop.hidden) { if (user) popRender(); else popHide(); }
     if (dr && !dr.hidden) { if (user) drRender(); else drHide(); }
+  }
+
+  /* ---------- Avatar dropdown (opens under the avatar) ---------- */
+  var pop = null;
+  function popHide() { if (pop) pop.hidden = true; }
+  function menuGo(m) {
+    popHide();
+    if (m === 'logout') return doLogout();
+    if (m === 'tools') return goTools();
+    if (m === 'site') { window.location.href = 'index.html'; return; }
+    editing = false; pendingPhoto = ''; welcomeMsg = '';
+    drShow(m);
+  }
+  function popRender() {
+    var p = profile || {}, nm = p.fullName || user.displayName || user.email, ph = p.photo || user.photoURL || '';
+    pop.innerHTML = '<div class="pjA-pophead"><div class="pjA-dav big">' + (ph ? '<img src="' + esc(ph) + '" alt="">' : esc(nm.charAt(0).toUpperCase())) + '</div><b>' + esc(nm) + '</b><small>' + esc(user.email) + '</small></div>' +
+      '<div class="pjA-popl">' + MENU.map(function (m) {
+        return '<button type="button" data-m="' + m[0] + '"' + (m[0] === 'logout' ? ' class="out"' : '') + '><span>' + m[1] + '</span>' + m[2] + '</button>';
+      }).join('') + '</div>';
+    Array.prototype.forEach.call(pop.querySelectorAll('button'), function (b) { b.onclick = function () { menuGo(b.getAttribute('data-m')); }; });
+  }
+  function popToggle() {
+    if (!user) return;
+    if (!pop) {
+      pop = document.createElement('div'); pop.className = 'pjA-pop'; pop.hidden = true; document.body.appendChild(pop);
+      document.addEventListener('mousedown', function (e) { if (pop && !pop.hidden && !pop.contains(e.target) && !e.target.closest('#pjAav')) popHide(); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape') popHide(); });
+      window.addEventListener('resize', popHide);
+      window.addEventListener('scroll', popHide, { passive: true });
+    }
+    if (!pop.hidden) return popHide();
+    popRender();
+    var r = $('#pjAav').getBoundingClientRect();
+    pop.style.top = (r.bottom + 10) + 'px'; pop.style.right = Math.max(10, window.innerWidth - r.right) + 'px';
+    pop.hidden = false;
   }
 
   /* ---------- Profile sidebar ---------- */
   var dr, drView = 'profile', secTab = 'change';
-  var MENU = [['profile', '👤', 'My Profile'], ['settings', '⚙️', 'Account Settings'], ['security', '🔒', 'Security & Password'], ['tools', '🧰', 'My Tools'], ['logout', '🚪', 'Logout']];
+  var MENU = [['profile', '👤', 'My Profile'], ['settings', '⚙️', 'Account Settings'], ['security', '🔒', 'Security & Password'], ['tools', '🧰', 'My Tools'], ['site', '🏠', 'Back to Profile'], ['logout', '🚪', 'Logout']];
   function fmtDate(t) { try { return t && t.toDate ? t.toDate().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '–'; } catch (e) { return '–'; } }
   function chipsSel(name, a, sel) {
     sel = sel || [];
@@ -290,50 +358,65 @@
         var m = b.getAttribute('data-m');
         if (m === 'logout') return doLogout();
         if (m === 'tools') return goTools();
+        if (m === 'site') { window.location.href = 'index.html'; return; }
+        editing = false; pendingPhoto = ''; welcomeMsg = m === 'profile' ? welcomeMsg : '';
         drView = m; drRender();
       };
     });
     var body = $('#pjDb');
-    if (drView === 'settings') drSettings(body, p);
+    if (drView === 'settings') drAccount(body, p);
     else if (drView === 'security') drSecurity(body);
     else drProfile(body, p);
   }
-  function drProfile(body, p) {
-    var rows = [['Full name', p.fullName || user.displayName], ['Email', user.email], ['Mobile', p.mobile], ['Country', p.country], ['State', p.state], ['City', p.city],
-    ['User category', (p.categories || []).join(', ')], ['Purpose', (p.purposes || []).join(', ')], ['Member since', fmtDate(p.createdAt)]];
-    body.innerHTML = '<h3>My Profile</h3>' + rows.map(function (r) { return '<div class="pjA-prow"><small>' + r[0] + '</small><span>' + esc(r[1] || '–') + '</span></div>'; }).join('') +
-      '<button type="button" class="pjA-btn big" id="pjEdit" style="margin-top:14px">Edit Profile</button>';
-    $('#pjEdit').onclick = function () { drView = 'settings'; drRender(); };
+  var editing = false, pendingPhoto = '', welcomeMsg = '';
+  function hasPwd() { return (user.providerData || []).some(function (x) { return x.providerId === 'password'; }); }
+  function resizePhoto(file, cb, errCb) {
+    if (!/^image\//.test(file.type)) return errCb('Sirf image file chunein.');
+    var img = new Image(), url = URL.createObjectURL(file);
+    img.onload = function () {
+      var s = 256, c = document.createElement('canvas'), m = Math.min(img.width, img.height); c.width = c.height = s;
+      c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, s, s);
+      URL.revokeObjectURL(url); cb(c.toDataURL('image/jpeg', .82));
+    };
+    img.onerror = function () { errCb('Photo load nahi hui.'); };
+    img.src = url;
   }
-  function drSettings(body, p) {
-    var phNew = '';
-    body.innerHTML = '<h3>Account Settings</h3><form id="pjSF" novalidate><div class="pjA-g">' +
-      '<div><label>First Name <i>*</i></label><input type="text" id="sF" value="' + esc(p.firstName) + '"></div>' +
-      '<div><label>Middle Name</label><input type="text" id="sM" value="' + esc(p.middleName) + '"></div>' +
-      '<div class="full"><label>Last Name <i>*</i></label><input type="text" id="sL" value="' + esc(p.lastName) + '"></div>' +
-      '<div class="full"><label>Email ID</label><input type="email" value="' + esc(user.email) + '" disabled></div>' +
-      '<div class="full"><label>Mobile Number <i>*</i></label><input type="tel" id="sMob" value="' + esc(p.mobile) + '"></div>' +
-      '<div class="full"><label>Profile Photo</label><div class="pjA-photo"><img id="sImg" alt="" src="' + esc(p.photo || 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==') + '"><input type="file" id="sPh" accept="image/*"></div></div>' +
-      '<div><label>Country <i>*</i></label><select id="sC">' + opts(COUNTRIES, 'Select country') + '</select></div>' +
-      '<div><label>State <i>*</i></label><input type="text" id="sS" list="pjAStates2" value="' + esc(p.state) + '"><datalist id="pjAStates2"></datalist></div>' +
-      '<div class="full"><label>City <i>*</i></label><input type="text" id="sCi" value="' + esc(p.city) + '"></div>' +
-      '<div class="full"><label>User Category <i>*</i></label><div class="pjA-chips">' + chipsSel('scat', CATS, p.categories) + '</div></div>' +
-      '<div class="full"><label>Purpose of Using Tools <i>*</i></label><div class="pjA-chips">' + chipsSel('spur', PURPOSES, p.purposes) + '</div></div>' +
-      '</div><div class="pjA-msg" id="pjSMsg"></div><button type="submit" class="pjA-btn big" id="pjSSave" style="margin-top:10px">Save Changes</button></form>';
+  function drProfile(body, p) {
+    var src = pendingPhoto || p.photo || user.photoURL || '', nm = p.fullName || user.displayName || user.email;
+    var pic = '<div class="pjA-pic"><div class="pjA-dav big">' + (src ? '<img src="' + esc(src) + '" alt="">' : esc(nm.charAt(0).toUpperCase())) + '</div>' +
+      '<button type="button" class="pjA-btn alt" id="pjPic">Change Profile Picture</button><input type="file" id="pjPicIn" accept="image/*" hidden></div>';
+    var html = '<h3>My Profile</h3>' + (welcomeMsg ? '<div class="pjA-note">' + esc(welcomeMsg) + '</div>' : '') + pic;
+    if (!editing) {
+      var rows = [['Full name', p.fullName || user.displayName], ['Email', user.email], ['Mobile', p.mobile], ['Country', p.country], ['State', p.state], ['City', p.city],
+      ['User category', (p.categories || []).join(', ')], ['Purpose', (p.purposes || []).join(', ')], ['Member since', fmtDate(p.createdAt)]];
+      html += rows.map(function (r) { return '<div class="pjA-prow"><small>' + r[0] + '</small><span>' + esc(r[1] || '–') + '</span></div>'; }).join('') +
+        '<button type="button" class="pjA-btn big" id="pjEdit" style="margin-top:14px">Edit Profile</button>';
+    } else {
+      html += '<form id="pjSF" novalidate><div class="pjA-g">' +
+        '<div><label>First Name <i>*</i></label><input type="text" id="sF" value="' + esc(p.firstName) + '"></div>' +
+        '<div><label>Middle Name</label><input type="text" id="sM" value="' + esc(p.middleName) + '"></div>' +
+        '<div class="full"><label>Last Name <i>*</i></label><input type="text" id="sL" value="' + esc(p.lastName) + '"></div>' +
+        '<div class="full"><label>Email ID</label><input type="email" value="' + esc(user.email) + '" disabled></div>' +
+        '<div class="full"><label>Mobile Number <i>*</i></label><input type="tel" id="sMob" value="' + esc(p.mobile) + '"></div>' +
+        '<div><label>Country <i>*</i></label><select id="sC">' + opts(COUNTRIES, 'Select country') + '</select></div>' +
+        '<div><label>State <i>*</i></label><input type="text" id="sS" list="pjAStates2" value="' + esc(p.state) + '"><datalist id="pjAStates2"></datalist></div>' +
+        '<div class="full"><label>City <i>*</i></label><input type="text" id="sCi" value="' + esc(p.city) + '"></div>' +
+        '<div class="full"><label>User Category <i>*</i></label><div class="pjA-chips">' + chipsSel('scat', CATS, p.categories) + '</div></div>' +
+        '<div class="full"><label>Purpose of Using Tools <i>*</i></label><div class="pjA-chips">' + chipsSel('spur', PURPOSES, p.purposes) + '</div></div>' +
+        '</div><div class="pjA-msg" id="pjSMsg"></div>' +
+        '<div class="pjA-2btn"><button type="submit" class="pjA-btn" id="pjSSave">Save Changes</button><button type="button" class="pjA-btn alt" id="pjCancel">Cancel</button></div></form>';
+    }
+    body.innerHTML = html;
+    $('#pjPic').onclick = function () { $('#pjPicIn').click(); };
+    $('#pjPicIn').onchange = function () {
+      var f = this.files[0]; if (!f) return;
+      resizePhoto(f, function (d) { pendingPhoto = d; editing = true; drRender(); }, function (m) { toast(m); });
+    };
+    if (!editing) { $('#pjEdit').onclick = function () { editing = true; drRender(); }; return; }
     if (p.country) $('#sC').value = p.country;
     function fillStates() { $('#pjAStates2').innerHTML = $('#sC').value === 'India' ? STATES_IN.map(function (s) { return '<option value="' + esc(s) + '">'; }).join('') : ''; }
     fillStates(); $('#sC').onchange = fillStates;
-    $('#sPh').onchange = function () {
-      var f = $('#sPh').files[0]; phNew = ''; if (!f) return;
-      if (!/^image\//.test(f.type)) return setMsg('pjSMsg', 'Sirf image file chunein.', 'err');
-      var img = new Image(), url = URL.createObjectURL(f);
-      img.onload = function () {
-        var s = 256, c = document.createElement('canvas'), m = Math.min(img.width, img.height); c.width = c.height = s;
-        c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, s, s);
-        phNew = c.toDataURL('image/jpeg', .82); $('#sImg').src = phNew; URL.revokeObjectURL(url);
-      };
-      img.src = url;
-    };
+    $('#pjCancel').onclick = function () { editing = false; pendingPhoto = ''; welcomeMsg = ''; drRender(); };
     $('#pjSF').onsubmit = function (e) {
       e.preventDefault();
       var d = { firstName: $('#sF').value.trim(), middleName: $('#sM').value.trim(), lastName: $('#sL').value.trim(), mobile: $('#sMob').value.replace(/[\s-]/g, ''),
@@ -345,20 +428,79 @@
       else if (!d.purposes.length) err = 'Kam se kam ek Purpose chuniye.';
       if (err) return setMsg('pjSMsg', err, 'err');
       d.fullName = [d.firstName, d.middleName, d.lastName].filter(Boolean).join(' ');
-      if (phNew) d.photo = phNew;
+      d.profileComplete = true;
+      if (pendingPhoto) d.photo = pendingPhoto;
       var btn = $('#pjSSave'); btn.disabled = true; setMsg('pjSMsg', 'Save ho raha hai…');
       loadFb().then(function (f) {
+        d.updatedAt = f.F.serverTimestamp();
         return f.A.updateProfile(user, { displayName: d.fullName }).catch(function () { })
-          .then(function () { return f.F.updateDoc(f.F.doc(f.db, C.usersCollection || 'toolUsers', user.uid), d); });
+          .then(function () { return f.F.setDoc(f.F.doc(f.db, C.usersCollection || 'toolUsers', user.uid), d, { merge: true }); });
       }).then(function () {
-        for (var k in d) profile = profile || {}, profile[k] = d[k];
-        paintNav(); toast('Profile update ho gaya'); drView = 'profile'; drRender();
+        profile = profile || {}; for (var k in d) { profile[k] = d[k]; }
+        editing = false; pendingPhoto = ''; welcomeMsg = ''; paintNav(); toast('Profile save ho gayi'); drRender();
       }).catch(function (er) { setMsg('pjSMsg', nice(er), 'err'); btn.disabled = false; });
     };
   }
+  function applyLang(l) {
+    try { localStorage.setItem('pj-hub-lang', l); } catch (e) { }
+    document.documentElement.setAttribute('lang', l === 'hi' ? 'hi' : 'en');
+    try { if (window.PJLang && typeof window.PJLang.set === 'function') window.PJLang.set(l); } catch (e) { }
+    try { window.dispatchEvent(new CustomEvent('pj-lang-change', { detail: l })); } catch (e) { }
+  }
+  function tsOut(v) { try { return v && v.toDate ? v.toDate().toISOString() : v; } catch (e) { return v; } }
+  function drAccount(body, p) {
+    var pv = p.privacy || {}, lang = p.language || (function () { try { return localStorage.getItem('pj-hub-lang'); } catch (e) { return null; } })() || 'en', vis = p.visibility || 'private';
+    body.innerHTML = '<h3>Account Settings</h3><div id="pjAF">' +
+      '<div class="pjA-sec"><label>Language</label><select id="aLang"><option value="en">English</option><option value="hi">हिन्दी (Hindi)</option></select></div>' +
+      '<div class="pjA-sec"><label>Profile Visibility</label><select id="aVis"><option value="private">Private – sirf main</option><option value="public">Public – sab dekh sakte hain</option></select></div>' +
+      '<div class="pjA-sec"><label>Privacy Settings</label>' +
+      '<label class="pjA-chk"><input type="checkbox" id="aPe"' + (pv.showEmail ? ' checked' : '') + '> Mera email dusron ko dikhayein</label>' +
+      '<label class="pjA-chk"><input type="checkbox" id="aPm"' + (pv.showMobile ? ' checked' : '') + '> Mera mobile number dusron ko dikhayein</label>' +
+      '<label class="pjA-chk"><input type="checkbox" id="aPn"' + (pv.marketing !== false ? ' checked' : '') + '> Naye tools aur updates ki emails chahiye</label></div>' +
+      '<div class="pjA-msg" id="aMsg"></div><button type="button" class="pjA-btn big" id="aSave">Save Settings</button>' +
+      '<h4 class="pjA-h4">Data &amp; Privacy</h4><p class="pjA-sub">Personal data management: aapka saved data download kar sakte hain ya account hamesha ke liye delete kar sakte hain.</p>' +
+      '<button type="button" class="pjA-btn alt big" id="aDl">Download My Data</button>' +
+      '<button type="button" class="pjA-btn danger big" id="aDel" style="margin-top:10px">Delete Account</button>' +
+      '<div id="aDelBox" hidden><div class="pjA-note err">Ye action wapas nahi ho sakta. Aapka account aur saara data delete ho jayega.</div>' +
+      (hasPwd() ? '<label>Password daaliye</label><input type="password" id="aDelPw" autocomplete="current-password">' : '<p class="pjA-sub">Confirm karne ke liye Google se dobara sign in karna hoga.</p>') +
+      '<label>Confirm karne ke liye <b>DELETE</b> likhein</label><input type="text" id="aDelTx" autocomplete="off">' +
+      '<div class="pjA-msg" id="aDelMsg"></div><div class="pjA-2btn"><button type="button" class="pjA-btn danger" id="aDelGo">Permanently Delete</button><button type="button" class="pjA-btn alt" id="aDelNo">Cancel</button></div></div></div>';
+    $('#aLang').value = lang; $('#aVis').value = vis;
+    $('#aSave').onclick = function () {
+      var d = { language: $('#aLang').value, visibility: $('#aVis').value, privacy: { showEmail: $('#aPe').checked, showMobile: $('#aPm').checked, marketing: $('#aPn').checked } };
+      var btn = $('#aSave'); btn.disabled = true; setMsg('aMsg', 'Save ho raha hai…');
+      loadFb().then(function (f) {
+        d.updatedAt = f.F.serverTimestamp();
+        return f.F.setDoc(f.F.doc(f.db, C.usersCollection || 'toolUsers', user.uid), d, { merge: true });
+      }).then(function () { profile = profile || {}; for (var k in d) { profile[k] = d[k]; } applyLang(d.language); setMsg('aMsg', '✔ Settings save ho gayi.', 'ok'); })
+        .catch(function (er) { setMsg('aMsg', nice(er), 'err'); }).then(function () { btn.disabled = false; });
+    };
+    $('#aDl').onclick = function () {
+      var o = {}; for (var k in p) { o[k] = tsOut(p[k]); } o.uid = user.uid; o.email = user.email;
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' }));
+      a.download = 'my-tools-hub-data.json'; a.click(); toast('Data download ho gaya');
+    };
+    $('#aDel').onclick = function () { $('#aDelBox').hidden = false; $('#aDel').hidden = true; };
+    $('#aDelNo').onclick = function () { $('#aDelBox').hidden = true; $('#aDel').hidden = false; setMsg('aDelMsg', ''); };
+    $('#aDelGo').onclick = function () {
+      if ($('#aDelTx').value.trim() !== 'DELETE') return setMsg('aDelMsg', 'Confirm ke liye DELETE likhein.', 'err');
+      var pw = hasPwd() ? $('#aDelPw').value : '';
+      if (hasPwd() && !pw) return setMsg('aDelMsg', 'Password daaliye.', 'err');
+      var btn = $('#aDelGo'); btn.disabled = true; setMsg('aDelMsg', 'Delete ho raha hai…');
+      loadFb().then(function (f) {
+        var re = hasPwd() ? f.A.reauthenticateWithCredential(user, f.A.EmailAuthProvider.credential(user.email, pw)) : f.A.reauthenticateWithPopup(user, new f.A.GoogleAuthProvider());
+        return re.then(function () { return f.F.deleteDoc(f.F.doc(f.db, C.usersCollection || 'toolUsers', user.uid)); }).then(function () { return f.A.deleteUser(user); });
+      }).then(function () { drHide(); location.hash = '#/'; toast('Account delete ho gaya'); })
+        .catch(function (er) {
+          var c = (er && er.code) || '';
+          setMsg('aDelMsg', (c === 'auth/wrong-password' || c === 'auth/invalid-credential') ? 'Password galat hai.' : nice(er), 'err'); btn.disabled = false;
+        });
+    };
+  }
   function drSecurity(body) {
-    body.innerHTML = '<h3>Security &amp; Password</h3>' +
-      '<div class="pjA-tabs"><button type="button" data-t="change" class="' + (secTab === 'change' ? 'on' : '') + '">Change Password</button><button type="button" data-t="link" class="' + (secTab === 'link' ? 'on' : '') + '">Forgot Password</button></div>' +
+    var noPwd = !hasPwd(); if (noPwd) secTab = 'link';
+    body.innerHTML = '<h3>Security &amp; Password</h3>' + (noPwd ? '<div class="pjA-note">Aap Google se login hain. Password set karna ho to neeche se email par link bhejein.</div>' : '') +
+      (noPwd ? '' : '<div class="pjA-tabs"><button type="button" data-t="change" class="' + (secTab === 'change' ? 'on' : '') + '">Change Password</button><button type="button" data-t="link" class="' + (secTab === 'link' ? 'on' : '') + '">Forgot Password</button></div>') +
       (secTab === 'change'
         ? '<form id="pjPF" novalidate><div class="pjA-g"><div class="full"><label>Current Password</label><input type="password" id="pC" autocomplete="current-password"></div>' +
         '<div class="full"><label>New Password</label><input type="password" id="pN" autocomplete="new-password" placeholder="Min 8 characters"></div>' +

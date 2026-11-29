@@ -40,7 +40,7 @@ function render() {
       '<div class="u-grid">' +
       [['First name', r.firstName], ['Middle name', r.middleName], ['Last name', r.lastName], ['Email', r.email], ['Email verified', r.emailVerified ? 'Yes (OTP)' : 'No'], ['Mobile', r.mobile],
       ['Country', r.country], ['State', r.state], ['City', r.city], ['User category', (r.categories || []).join(', ')], ['Purpose', (r.purposes || []).join(', ')],
-      ['Terms accepted', r.termsAccepted ? 'Yes' : 'No'], ['Registered on', fmt(r.createdAt)], ['Last login', fmt(r.lastLogin)]]
+      ['Sign-up method', r.provider === 'google' ? 'Google' : 'Email + OTP'], ['Profile complete', r.profileComplete === false ? 'No' : 'Yes'], ['Language', r.language === 'hi' ? 'Hindi' : (r.language ? 'English' : '')], ['Profile visibility', r.visibility], ['Wants update emails', r.privacy ? (r.privacy.marketing === false ? 'No' : 'Yes') : ''], ['Terms accepted', r.termsAccepted ? 'Yes' : 'No'], ['Registered on', fmt(r.createdAt)], ['Last login', fmt(r.lastLogin)]]
         .map((x) => '<div><small>' + x[0] + '</small>' + esc(x[1] || '–') + '</div>').join('') +
       '</div></div></details>';
   }).join('') || '<p class="file-hint">Koi user nahi mila.</p>';
