@@ -208,6 +208,7 @@
 .svc-tools-grid a:hover{background:#eaf3fd;border-color:#0b6cc0}
 </style>
   <link rel="stylesheet" href="pj-theme.css">
+  <link rel="stylesheet" href="pj-auth.css">
   <script>(function(){try{var t=localStorage.getItem('pj-theme');document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light')}catch(e){}})();</script>
   <script src="pj-theme.js" defer></script>
 </head>
@@ -250,7 +251,7 @@
       <a class="sl-item" href="#work-files"><i class="hs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></i><span class="hs-lbl">Notes<small>Files &amp; drawings</small></span></a>
       <a class="sl-item" href="#certificates"><i class="hs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></i><span class="hs-lbl">Certificates<small>Credentials</small></span></a>
       <a class="sl-item" href="contact.html"><i class="hs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></i><span class="hs-lbl">Contact Us<small>Get in touch</small></span></a>
-      <a class="sl-item auth-nav" href="#" data-auth-open><i class="hs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></i><span class="hs-lbl"><span class="sl-t">Sign in</span><small>Your account</small></span></a>
+      <a class="sl-item" href="#" id="sideAuth"><i class="hs-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg></i><span class="hs-lbl"><span class="sl-t" id="sideAuthT">Sign in</span><small>Your account</small></span></a>
     </nav>
     <div class="hs" id="hs-support" aria-label="Help and support">
       <div class="hs-title">HELP &amp; SUPPORT</div>
@@ -275,7 +276,7 @@
       <a href="#work-files">Resources</a>
       <a href="career.html">Career</a>
       <a href="contact.html" class="nav-contact">Contact Us</a>
-      <a href="#" class="auth-nav" data-auth-open>Sign in</a>
+      <span class="nav-auth" data-pj-auth></span>
     </nav>
   </header>
 
@@ -843,338 +844,77 @@
   })();
   </script>
 
-  <div class="otw-modal" id="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title" aria-hidden="true">
-    <div class="otw-box" style="max-width:440px">
-      <button class="otw-close" id="auth-close" type="button" aria-label="Close">✕</button>
-      <button class="otw-minimize" type="button" data-modal-minimize aria-label="Minimize form" title="Minimize">—</button>
-      <span class="otw-badge"><i></i> ACCOUNT</span>
-      <h2 id="auth-title">Sign in or create an account</h2>
-
-      <div id="auth-forms">
-        <div class="auth-tabs" role="tablist">
-          <button type="button" class="auth-tab active" id="tab-in" role="tab" aria-selected="true">Sign in</button>
-          <button type="button" class="auth-tab" id="tab-up" role="tab" aria-selected="false">Sign up</button>
-        </div>
-        <div class="otw-msg otw-err" id="auth-err" role="alert"></div>
-        <div class="otw-msg otw-ok" id="auth-ok" role="status"></div>
-
-        <form id="form-in" novalidate>
-          <label for="in-email">EMAIL</label><input id="in-email" type="email" autocomplete="email" required />
-          <label for="in-pass">PASSWORD</label><input id="in-pass" type="password" autocomplete="current-password" required />
-          <div style="margin:14px 0 4px"><label style="display:flex;gap:10px;align-items:flex-start;text-transform:none;letter-spacing:0;color:#e6e1d7;font-weight:500;font-size:.9rem;line-height:1.5;cursor:pointer"><input type="checkbox" id="in-terms" style="width:auto;margin-top:4px;flex:none" /> <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. *</span></label></div>
-          <button class="btn btn-primary" id="in-btn" type="submit">Sign in <span>↗</span></button>
-          <a href="#" class="auth-link" id="forgot">Forgot password?</a>
-        </form>
-
-        <form id="form-up" novalidate style="display:none">
-          <label for="up-name">FULL NAME</label><input id="up-name" type="text" autocomplete="name" required />
-          <label for="up-email">EMAIL</label><input id="up-email" type="email" autocomplete="email" required />
-          <label for="up-phone">MOBILE NUMBER *</label><input id="up-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 9876543210 or +971..." required />
-          <label for="up-pass">PASSWORD (MIN 6 CHARACTERS)</label><input id="up-pass" type="password" autocomplete="new-password" minlength="6" required />
-          <div style="margin:14px 0 4px"><label style="display:flex;gap:10px;align-items:flex-start;text-transform:none;letter-spacing:0;color:#e6e1d7;font-weight:500;font-size:.9rem;line-height:1.5;cursor:pointer"><input type="checkbox" id="up-terms" style="width:auto;margin-top:4px;flex:none" /> <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. *</span></label></div>
-          <button class="btn btn-primary" id="up-btn" type="submit">Create account <span>↗</span></button>
-        </form>
-
-        <div class="auth-or"><span>or</span></div>
-        <button class="auth-google" id="auth-google" type="button">Continue with Google</button>
-        <p class="auth-note">Your password is handled securely by Google Firebase and is never stored on this website.</p>
-      </div>
-
-      <div id="auth-otp" style="display:none">
-        <p class="auth-note" id="otp-txt" style="margin-top:0"></p>
-        <p class="auth-note" id="otp-msg" role="status" style="margin-top:0"></p>
-        <label for="otp-in">6-DIGIT OTP</label><input id="otp-in" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Enter OTP" />
-        <button class="btn btn-primary" id="otp-btn" type="button" style="margin-top:12px">Verify OTP <span>↗</span></button>
-        <button class="btn btn-ghost" id="otp-resend" type="button" style="margin-top:10px;width:100%">Resend OTP</button>
-        <button class="btn btn-ghost" id="otp-out" type="button" style="margin-top:10px;width:100%">Sign out</button>
-      </div>
-      <div id="auth-account" style="display:none">
-        <div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><img id="acc-av" alt="" width="64" height="64" style="display:none;border-radius:50%;object-fit:cover"><p class="auth-hello" id="auth-hello" style="margin:0"></p></div>
-        <p class="auth-note" id="acc-msg" role="status" style="margin-top:0"></p>
-        <div id="prof-box" style="display:none">
-          <label for="pf-name">FULL NAME</label><input id="pf-name" type="text" autocomplete="name" />
-          <label for="pf-email">EMAIL</label><input id="pf-email" type="email" disabled />
-          <label for="pf-phone">MOBILE NUMBER</label><input id="pf-phone" type="tel" inputmode="tel" autocomplete="tel" />
-          <button class="btn btn-primary" id="pf-save" type="button" style="margin-top:12px">Save profile <span>↗</span></button>
-        </div>
-        <input type="file" id="acc-file" accept="image/*" hidden>
-        <button id="acc-prof" class="btn btn-ghost" type="button" style="margin-top:10px;width:100%">My profile</button>
-        <button id="acc-photo" class="btn btn-ghost" type="button" style="margin-top:10px;width:100%">Add / change photo</button>
-        <button id="acc-pass" class="btn btn-ghost" type="button" style="margin-top:10px;width:100%">Forgot / reset password</button>
-        <button id="acc-deact" class="btn btn-ghost" type="button" style="margin-top:10px;color:#e0525e;width:100%">Deactivate account</button>
-        <button id="acc-del" class="btn btn-ghost" type="button" style="margin-top:10px;color:#e0525e;width:100%">Delete account</button>
-        <button class="btn btn-primary" id="signout-btn" type="button" style="margin-top:14px">Sign out <span>↗</span></button>
-      </div>
-    </div>
-  </div>
+  <!-- ===== Sign in / Create account (same as PJ Tools Hub) ===== -->
   <script src="firebase-config.js"></script>
+  <script src="pj-auth-config.js" onerror="void 0"></script>
   <script>
-  (function(){
-    // ===== Firebase settings: paste yours from Firebase console > Project settings > Your apps =====
-    var FIREBASE_CONFIG = window.FIREBASE_CONFIG || { apiKey:'YOUR_API_KEY', authDomain:'', projectId:'', appId:'' };
-    var configured = FIREBASE_CONFIG.apiKey.indexOf('YOUR_') !== 0; window.PORTFOLIO_AUTH_CONFIGURED = configured;
-    /* Email OTP via EmailJS (emailjs.com). Paste your 3 values to turn on the 6-digit email OTP; leave empty to keep the verification link. */
-    var EJS={service:'service_kboz44w',template:'template_21sospt',key:'LseLZHwL5hoL1c3jl'}, EJS_ON=!!(EJS.service&&EJS.template&&EJS.key);
-    var V = '10.14.1', fb = null;
-    var $ = function(id){ return document.getElementById(id); };
-    var modal=$('auth-modal'), errBox=$('auth-err'), okBox=$('auth-ok'), lastFocus=null;
-
-    // Corrects the common typo "Peeysuh" -> "Peeyush" in the displayed name
-    function fixName(s){ return String(s||'').replace(/peeysuh/gi,'Peeyush'); }
-    function msg(type,t){ errBox.style.display='none'; okBox.style.display='none'; if(!t) return; var b=type==='err'?errBox:okBox; b.textContent=t; b.style.display='block'; }
-    function friendly(e){ if(e&&e.code==='x-otp'){ setTimeout(function(){ render(fb.auth.currentUser); },0); return ''; } if(e&&e.code==='x-unverified') return 'Please verify your email first. We just sent a new verification link to your inbox (check Spam too), then sign in again.'; if(e&&e.code==='x-deactivated') return 'This account is deactivated. Contact Peeyush to reactivate it.';
-      var c=(e&&e.code)||'';
-      var m={ 'auth/email-already-in-use':'This email already has an account. Please sign in.',
-        'auth/invalid-email':'Please enter a valid email address.',
-        'auth/weak-password':'Password must be at least 6 characters.',
-        'auth/invalid-credential':'Email or password is incorrect.',
-        'auth/wrong-password':'Email or password is incorrect.',
-        'auth/user-not-found':'No account found with this email.',
-        'auth/too-many-requests':'Too many attempts. Please wait a few minutes and try again.',
-        'auth/popup-closed-by-user':'Google sign-in was closed before finishing. Please try again and complete the Google window.',
-        'auth/unauthorized-domain':'This website is not authorised in Firebase yet (Authentication > Settings > Authorized domains).',
-        'auth/operation-not-allowed':'This sign-in method is not turned on in Firebase yet.',
-        'auth/network-request-failed':'Network problem. Please check your internet and try again.',
-        'not-configured':'Sign in is not set up yet: the Firebase settings (apiKey, projectId, appId) are still empty in index.html.',
-        'auth/invalid-api-key':'The Firebase apiKey in index.html is wrong. Copy it again from Firebase console > Project settings.',
-        'auth/api-key-not-valid.-please-pass-a-valid-api-key.':'The Firebase apiKey in index.html is wrong. Copy it again from Firebase console > Project settings.',
-        'auth/configuration-not-found':'Firebase Authentication is not turned on. In Firebase console open Authentication > Get started.',
-        'auth/admin-restricted-operation':'Sign up is disabled in Firebase. Turn on Email/Password in Authentication > Sign-in method.',
-        'auth/popup-blocked':'The browser blocked the Google popup. Please allow popups and try again.' };
-      if(!m[c] && !c && e && e.message && /import|fetch|module|Failed/i.test(e.message)) return 'Could not load Firebase (network blocked?). Check your internet and try again.';
-      return m[c] || ('Something went wrong' + (c ? ' ('+c+')' : '') + '. Please try again.');
+    window.PORTFOLIO_AUTH_CONFIGURED = !!(window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey);
+    window.PJ_AUTH = window.PJ_AUTH || {};
+    window.PJ_AUTH.emailjs = window.PJ_AUTH.emailjs || { publicKey: 'LseLZHwL5hoL1c3jl', serviceId: 'service_kboz44w', templateId: 'template_21sospt' };
+    window.PJ_AUTH.usersCollection = window.PJ_AUTH.usersCollection || 'toolUsers';
+  </script>
+  <script src="pj-auth.js"></script>
+  <script>
+  (function () {
+    /* Tools + AI + job-apply form need a signed-in account. Everything else on the site stays open. */
+    var TOOL_RE = /(^|\/)(pj-tools|tools|pro|tools-center|ai)\.html(?:[?#].*)?$/i;
+    function afterReady(fn) {
+      var A = window.PJAuth; if (!A) return fn();
+      if (A.ready()) return fn();
+      var done = false;
+      function h() { if (done) return; done = true; window.removeEventListener('pj-auth-change', h); fn(); }
+      window.addEventListener('pj-auth-change', h);
+      setTimeout(h, 6000);
     }
-    function open(e){ if(e) e.preventDefault();
-      document.querySelectorAll('.otw-modal.open').forEach(function(m){ m.classList.remove('open'); });
-      lastFocus=document.activeElement; modal.classList.add('open'); modal.setAttribute('aria-hidden','false'); document.body.style.overflow='hidden';
-      msg(); if(!configured){ $('auth-forms').classList.add('quick'); tab('up'); } else load();
-    }
-    function close(){ ['in-terms','up-terms'].forEach(function(i){var t=$(i); if(t) t.checked=false;}); modal.classList.remove('open'); modal.setAttribute('aria-hidden','true'); document.body.style.overflow=''; if(lastFocus&&lastFocus.focus) lastFocus.focus(); }
-    function tab(which){
-      var up = which==='up';
-      $('form-in').style.display = up?'none':''; $('form-up').style.display = up?'':'none';
-      $('tab-in').classList.toggle('active',!up); $('tab-up').classList.toggle('active',up);
-      $('tab-in').setAttribute('aria-selected',String(!up)); $('tab-up').setAttribute('aria-selected',String(up));
-      $('auth-title').textContent = up ? 'Create your account' : 'Sign in to your account'; msg();
-    }
-    function load(){
-      if(!configured) return Promise.reject({code:'not-configured'});
-      if(fb) return Promise.resolve(fb);
-      return Promise.all([
-        import('https://www.gstatic.com/firebasejs/'+V+'/firebase-app.js'),
-        import('https://www.gstatic.com/firebasejs/'+V+'/firebase-auth.js'),
-        import('https://www.gstatic.com/firebasejs/'+V+'/firebase-firestore.js')
-      ]).then(function(m){
-        var app=m[0].initializeApp(FIREBASE_CONFIG), au=m[1], auth=au.getAuth(app), fs=m[2], db=fs.getFirestore(app);
-        fb={au:au,auth:auth,fs:fs,db:db}; au.onAuthStateChanged(auth,render); return fb;
+    function guard(go) {
+      afterReady(function () {
+        var A = window.PJAuth; if (!A) return go();
+        if (A.isLoggedIn()) go(); else A.require().then(go);
       });
     }
-    function prefill(user){
-      var n=fixName(user.displayName||''), em=user.email||'';
-      [['m-name',n],['m-email',em],['h-name',n],['h-email',em]].forEach(function(p){ var el=$(p[0]); if(el && !el.value) el.value=p[1]; });
-    }
-    // Owner "Force sign out" (admin.html writes forceLogout/{uid}); signs this user out if the marker is newer than their sign-in
-    var stopForce=null;
-    function watchForce(user){
-      if(stopForce){ stopForce(); stopForce=null; }
-      if(!user||!fb||!fb.db) return;
-      var fs=fb.fs, since=Date.parse(user.metadata&&user.metadata.lastSignInTime)||0;
-      stopForce=fs.onSnapshot(fs.doc(fb.db,'forceLogout',user.uid),function(s){
-        var d=s.exists()?s.data():null;
-        if(d&&d.at&&d.at.toMillis&&d.at.toMillis()>since){ fb.au.signOut(fb.auth); }
-      },function(){});
-    }
-    function render(user){
-      watchForce(user);
-      var label = user ? 'Hi, '+(fixName(user.displayName||user.email||'').split(' ')[0]) : 'Sign in';
-      document.querySelectorAll('.auth-nav').forEach(function(a){ var t=a.querySelector('.sl-t'); (t||a).textContent=label; });
-      var needs = !!(user && EJS_ON && !user.emailVerified);
-      $('auth-forms').style.display = user?'none':''; $('auth-account').style.display = user&&!needs?'':'none'; $('auth-otp').style.display='none';
-      if(needs){ loadProf(user).then(function(p){ if(p.emailOtpOk){ $('auth-account').style.display=''; } else { otpPane(user); } }); }
-      if(user){ $('auth-title').textContent='Your account'; $('auth-hello').textContent='Signed in as '+(user.displayName?fixName(user.displayName)+' · ':'')+user.email; prefill(user); refreshAcc(user); }
-      else { tab('in'); }
-    }
-    function busy(btn,on,label){ btn.disabled=on; btn.innerHTML = on ? 'Please wait…' : label+' <span>↗</span>'; }
-    // Saves the user's details straight to Firestore (visible only to the owner on admin.html). No email / WhatsApp.
-    function notifyNew(user,how,title){
-      if(!fb || !fb.db || !user || !user.uid) return Promise.resolve();
-      var fs=fb.fs, isNew=(title||'')==='NEW SIGN-UP', ref=fs.doc(fb.db,'users',user.uid);
-      var data={ name:user.displayName||'', email:user.email||'', provider:how, lastLogin:fs.serverTimestamp() };
-      if(isNew) data.createdAt=fs.serverTimestamp();
-      return fs.setDoc(ref,data,{merge:true})
-        .then(function(){ return fs.addDoc(fs.collection(fb.db,'users',user.uid,'logins'),{ event:title||'SIGN-IN', provider:how, at:fs.serverTimestamp(), device:(navigator.userAgent||'').slice(0,160) }); })
-        .catch(function(e){ if(window.console) console.warn('Could not save user record',e); });
-    }
-    // After a successful sign in / sign up, open the hiring application form
-    function openHire(){ setTimeout(function(){ window.__hpAllow=true; var b=$('hire-open'); if(b) b.click(); window.__hpAllow=false; },250); }
+    window.PJGuard = guard;
 
-    document.querySelectorAll('[data-auth-open]').forEach(function(a){ a.addEventListener('click',open); });
-    $('auth-close').addEventListener('click',close);
-    modal.addEventListener('click',function(e){ if(e.target===modal) close(); });
-    document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&modal.classList.contains('open')) close(); });
-    ['in-terms','up-terms'].forEach(function(i){ $(i).addEventListener('change',function(){ $('in-terms').checked=$('up-terms').checked=this.checked; }); });
-    $('tab-in').addEventListener('click',function(){ tab('in'); });
-    $('tab-up').addEventListener('click',function(){ tab('up'); });
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      if (!a || a.closest('.pjA-ov, .pjA-pop, .pjA-dov')) return;
+      var href = a.getAttribute('href') || '';
+      if (!TOOL_RE.test(href)) return;
+      if (window.PJAuth && window.PJAuth.ready() && window.PJAuth.isLoggedIn()) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      guard(function () { location.href = href; });
+    }, true);
 
-    $('form-in').addEventListener('submit',function(e){
-      e.preventDefault(); msg();
-      if(!$('in-terms').checked){ msg('err','Please agree to the Terms & Conditions and Privacy Policy to continue.'); return; }
-      var em=$('in-email').value.trim(), pw=$('in-pass').value;
-      if(!em||!pw){ msg('err','Please enter your email and password.'); return; }
-      busy($('in-btn'),true,'Sign in');
-      load().then(function(f){ return f.au.signInWithEmailAndPassword(f.auth,em,pw); })
-        .then(function(cred){ var u=cred.user;
-          return checkActive(u).then(function(){
-            if(!u.emailVerified && EJS_ON){ return loadProf(u).then(function(p){ if(p.emailOtpOk) return notifyNew(u,'Email & password','SIGN-IN'); throw {code:'x-otp'}; }); }
-            if(!u.emailVerified){ return fb.au.sendEmailVerification(u).catch(function(){}).then(function(){ return fb.au.signOut(fb.auth); }).then(function(){ throw {code:'x-unverified'}; }); }
-            return notifyNew(u,'Email & password','SIGN-IN'); }); })
-        .then(function(){ $('form-in').reset(); close(); openHire(); })
-        .catch(function(x){ msg('err',friendly(x)); })
-        .then(function(){ busy($('in-btn'),false,'Sign in'); });
+    function openHire() { window.__hpAllow = true; var b = document.getElementById('hire-open'); if (b) b.click(); window.__hpAllow = false; }
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest && e.target.closest('a[href="hiring.html"],#hire-open');
+      if (!t || window.__hpAllow) return;
+      if (window.PJAuth && window.PJAuth.ready() && window.PJAuth.isLoggedIn()) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      guard(openHire);
+    }, true);
+    if (/[?&]apply=1/.test(location.search)) { history.replaceState(null, '', location.pathname); setTimeout(function () { guard(openHire); }, 900); }
+
+    /* sidebar item + prefill job forms with the account details */
+    var sa = document.getElementById('sideAuth');
+    if (sa) sa.addEventListener('click', function (e) {
+      e.preventDefault();
+      var c = document.querySelector('.sidebar-close'); if (c) c.click();
+      setTimeout(function () {
+        var A = window.PJAuth; if (!A) return;
+        if (A.isLoggedIn()) { var av = document.getElementById('pjAav'); if (av) av.click(); } else A.show('log');
+      }, 250);
     });
-
-    $('form-up').addEventListener('submit',function(e){
-      e.preventDefault(); msg();
-      if(!$('up-terms').checked){ msg('err','Please agree to the Terms & Conditions and Privacy Policy to continue.'); return; }
-      var nm=$('up-name').value.trim(), em=$('up-email').value.trim(), pw=$('up-pass').value;
-      if(!configured){   // quick register (Firebase not set up): no password, details are emailed to the owner
-        if(!nm||!/^\S+@\S+\.\S+$/.test(em)){ msg('err','Please enter your name and a valid email address.'); return; }
-        notifyNew({displayName:nm,email:em},'Quick register (no password)','NEW SIGN-UP');
-        prefill({displayName:nm,email:em}); $('form-up').reset(); close(); openHire(); return;
-      }
-      if(!nm||!em||pw.length<6){ msg('err','Please enter your name, email and a password of at least 6 characters.'); return; }
-      var ph=normPh($('up-phone').value); if(!ph){ msg('err','Please enter a valid mobile number.'); return; }
-      busy($('up-btn'),true,'Create account');
-      load().then(function(f){
-        return f.au.createUserWithEmailAndPassword(f.auth,em,pw).then(function(cred){
-          return f.au.updateProfile(cred.user,{displayName:nm}).then(function(){ return cred.user; });
-        });
-      }).then(function(user){ return notifyNew(user,'Email & password','NEW SIGN-UP')
-        .then(function(){ return fb.fs.setDoc(fb.fs.doc(fb.db,'users',user.uid),{phone:ph},{merge:true}).catch(function(){}); })
-        .then(function(){ return EJS_ON ? null : fb.au.sendEmailVerification(user).catch(function(){}); });
-      }).then(function(){
-        if(EJS_ON){ $('form-up').reset(); return; }
-        return fb.au.signOut(fb.auth).then(function(){
-          $('form-up').reset(); tab('in'); $('in-email').value=em; $('in-pass').value='';
-          setTimeout(function(){ $('auth-title').textContent='Step 2: Sign in to apply'; msg('ok','Account created! We sent a verification email to '+em+' (check Spam too). Open the link in it, then sign in here.'); $('in-pass').focus(); },400);
-        });
-      })
-        .catch(function(x){ msg('err',friendly(x)); })
-        .then(function(){ busy($('up-btn'),false,'Create account'); });
+    window.addEventListener('pj-auth-change', function (e) {
+      var u = e.detail && e.detail.user, t = document.getElementById('sideAuthT');
+      if (t) t.textContent = u ? 'Hi, ' + String(u.displayName || u.email || '').split(' ')[0] : 'Sign in';
+      if (!u) return;
+      [['m-name', u.displayName], ['m-email', u.email], ['h-name', u.displayName], ['h-email', u.email]].forEach(function (p) {
+        var el = document.getElementById(p[0]); if (el && !el.value && p[1]) el.value = p[1];
+      });
     });
-
-    var googleBusy=false;
-    $('auth-google').addEventListener('click',function(){
-      if(googleBusy) return;            // one Google popup at a time (a 2nd click cancels the 1st)
-      msg(); if(!($('form-up').style.display==='none'?$('in-terms'):$('up-terms')).checked){ msg('err','Please agree to the Terms & Conditions and Privacy Policy to continue.'); return; }
-      googleBusy=true;
-      var gb=$('auth-google'); gb.disabled=true; gb.style.opacity='.6';
-      load().then(function(f){
-        var provider=new f.au.GoogleAuthProvider(); provider.setCustomParameters({prompt:'select_account'});
-        return f.au.signInWithPopup(f.auth,provider).then(function(res){
-          var info=f.au.getAdditionalUserInfo(res); return checkActive(res.user).then(function(){ return notifyNew(res.user,'Google',(info && info.isNewUser)?'NEW SIGN-UP':'SIGN-IN'); });
-        });
-      }).then(function(){ close(); openHire(); }).catch(function(x){
-        var c=(x&&x.code)||'';
-        if(c==='auth/cancelled-popup-request') return;   // another popup replaced this one: nothing to show
-        msg('err', c==='not-configured' ? 'Sign in is not set up yet.' : friendly(x));
-      }).then(function(){ googleBusy=false; gb.disabled=false; gb.style.opacity=''; });
-    });
-
-    $('forgot').addEventListener('click',function(e){
-      e.preventDefault(); msg();
-      var em=$('in-email').value.trim();
-      if(!em){ msg('err','Enter your email above first, then press "Forgot password?".'); return; }
-      load().then(function(f){ return f.au.sendPasswordResetEmail(f.auth,em); })
-        .then(function(){ msg('ok','Password reset email sent. Please check your inbox and spam folder.'); })
-        .catch(function(x){ msg('err',friendly(x)); });
-    });
-
-    var otpFor='', otpCool=0;
-    function sha(t){ return crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)).then(function(b){ return [].map.call(new Uint8Array(b),function(x){ return ('0'+x.toString(16)).slice(-2); }).join(''); }); }
-    function om(t,ok){ var e=$('otp-msg'); e.textContent=t||''; e.style.color=ok?'#2e9e5b':'#e0525e'; }
-    function otpTick(){ var b=$('otp-resend'); if(otpCool>0){ b.textContent='Resend in '+otpCool+'s'; otpCool--; setTimeout(otpTick,1000); } else { b.textContent='Resend OTP'; } }
-    function sendOtp(u){
-      var code=String(100000+(crypto.getRandomValues(new Uint32Array(1))[0]%900000)), uid=u.uid, em=u.email;
-      return sha(uid+':'+code).then(function(h){
-        localStorage.setItem('pj_otp',JSON.stringify({u:uid,h:h,e:Date.now()+15*60000,n:0}));
-        return fetch('https://api.emailjs.com/api/v1.0/email/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service_id:EJS.service,template_id:EJS.template,user_id:EJS.key,template_params:{to_email:em,email:em,otp:code,passcode:code,time:new Date(Date.now()+15*60000).toLocaleString('en-IN',{dateStyle:'medium',timeStyle:'short'}),app_name:'Peeyush Kumar Jangid'}})});
-      }).then(function(r){ if(!r.ok) throw 0; om('OTP sent to '+em+'. It is valid for 15 minutes. Check Spam too.',1); otpCool=60; otpTick(); })
-        .catch(function(){ om('Could not send the OTP email. Tap Resend OTP to try again.'); });
-    }
-    function otpPane(u){
-      $('auth-title').textContent='Verify your email'; $('auth-otp').style.display='';
-      $('otp-txt').textContent='Enter the 6-digit OTP we email to '+u.email+'.';
-      if(otpFor!==u.uid){ otpFor=u.uid; om(''); sendOtp(u); }
-    }
-    $('otp-resend').addEventListener('click',function(){ var u=fb&&fb.auth.currentUser; if(u&&otpCool<=0) sendOtp(u); });
-    $('otp-out').addEventListener('click',function(){ otpFor=''; fb.au.signOut(fb.auth).then(function(){ close(); }); });
-    $('otp-btn').addEventListener('click',function(){
-      var u=fb&&fb.auth.currentUser, v=$('otp-in').value.replace(/\D/g,''), o; try{ o=JSON.parse(localStorage.getItem('pj_otp')||'null'); }catch(e){}
-      if(!u) return; if(v.length!==6){ om('Enter the 6-digit OTP.'); return; }
-      if(!o||o.u!==u.uid||Date.now()>o.e){ om('OTP expired. Tap Resend OTP for a new one.'); return; }
-      if(o.n>=5){ om('Too many wrong attempts. Tap Resend OTP for a new one.'); return; }
-      sha(u.uid+':'+v).then(function(h){
-        if(h!==o.h){ o.n++; localStorage.setItem('pj_otp',JSON.stringify(o)); om('Wrong OTP. Please try again.'); return; }
-        localStorage.removeItem('pj_otp');
-        return fb.fs.setDoc(pRef(u),{emailOtpOk:true},{merge:true}).then(function(){ return notifyNew(u,'Email & password','SIGN-IN'); })
-          .then(function(){ $('otp-in').value=''; render(u); close(); openHire(); });
-      }).catch(function(){ om('Could not verify right now. Please try again.'); });
-    });
-    function normPh(s){ var d=String(s||'').replace(/[^\d+]/g,''); if(d[0]==='+'){ d='+'+d.replace(/\D/g,''); return /^\+[1-9]\d{7,14}$/.test(d)?d:''; } d=d.replace(/\D/g,''); if(/^91\d{10}$/.test(d)) d=d.slice(2); else if(/^0\d{10}$/.test(d)) d=d.slice(1); return /^[6-9]\d{9}$/.test(d)?'+91'+d:''; }
-    function pRef(u){ return fb.fs.doc(fb.db,'users',u.uid); }
-    function loadProf(u){ return fb.fs.getDoc(pRef(u)).then(function(x){ return x.exists()?x.data():{}; }).catch(function(){ return {}; }); }
-    function checkActive(u){ return loadProf(u).then(function(p){ if(p.status==='deactivated') return fb.au.signOut(fb.auth).then(function(){ throw {code:'x-deactivated'}; }); }); }
-    function am(t,ok){ var e=$('acc-msg'); e.textContent=t||''; e.style.color=ok?'#2e9e5b':'#e0525e'; }
-    function refreshAcc(u){ am(''); $('prof-box').style.display='none'; loadProf(u).then(function(p){ var im=$('acc-av'); if(p.photo){ im.src=p.photo; im.style.display='block'; } else im.style.display='none'; }); }
-    $('acc-prof').addEventListener('click',function(){ var u=fb&&fb.auth.currentUser, bx=$('prof-box'); if(!u) return; if(bx.style.display==='block'){ bx.style.display='none'; return; }
-      loadProf(u).then(function(p){ $('pf-name').value=fixName(u.displayName||p.name||''); $('pf-email').value=u.email||''; $('pf-phone').value=p.phone||''; bx.style.display='block'; }); });
-    $('pf-save').addEventListener('click',function(){ var u=fb.auth.currentUser, nm=$('pf-name').value.trim(), raw=$('pf-phone').value.trim(), ph=raw?normPh(raw):'';
-      if(!nm){ am('Please enter your name.'); return; } if(raw&&!ph){ am('Please enter a valid mobile number.'); return; }
-      fb.au.updateProfile(u,{displayName:nm}).then(function(){ return fb.fs.setDoc(pRef(u),{name:nm,phone:ph},{merge:true}); })
-        .then(function(){ am('Profile saved.',1); render(u); }).catch(function(){ am('Could not save right now. Please try again.'); }); });
-    $('acc-photo').addEventListener('click',function(){ $('acc-file').click(); });
-    $('acc-file').addEventListener('change',function(){ var f=this.files[0], inp=this; if(!f) return; var r=new FileReader();
-      r.onload=function(){ var img=new Image(); img.onload=function(){ var c=document.createElement('canvas'), S=240, m=Math.min(img.width,img.height); c.width=c.height=S;
-        c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,S,S); var d=c.toDataURL('image/jpeg',.8), u=fb.auth.currentUser;
-        fb.fs.setDoc(pRef(u),{photo:d},{merge:true}).then(function(){ var im=$('acc-av'); im.src=d; im.style.display='block'; am('Photo updated.',1); }).catch(function(){ am('Could not save the photo. Please try again.'); }); };
-        img.onerror=function(){ am('Please choose a valid image.'); }; img.src=r.result; };
-      r.readAsDataURL(f); inp.value=''; });
-    $('acc-pass').addEventListener('click',function(){ var u=fb.auth.currentUser; fb.au.sendPasswordResetEmail(fb.auth,u.email).then(function(){ am('Password reset link sent to '+u.email+'. Check your inbox and Spam.',1); }).catch(function(){ am('Could not send the reset email. Please try again.'); }); });
-    $('acc-deact').addEventListener('click',function(){ if(!confirm('Deactivate your account? You will be signed out and cannot sign in again until Peeyush reactivates it.')) return; var u=fb.auth.currentUser;
-      fb.fs.setDoc(pRef(u),{status:'deactivated',deactivatedAt:fb.fs.serverTimestamp()},{merge:true}).then(function(){ return fb.au.signOut(fb.auth); }).then(function(){ close(); }).catch(function(){ am('Could not deactivate right now. Please try again.'); }); });
-    $('acc-del').addEventListener('click',function(){ if(!confirm('Delete your account permanently? This cannot be undone.')) return; var u=fb.auth.currentUser;
-      fb.fs.deleteDoc(pRef(u)).catch(function(){}).then(function(){ return fb.au.deleteUser(u); }).then(function(){ close(); })
-        .catch(function(x){ am(x&&x.code==='auth/requires-recent-login'?'For security, please sign out, sign in again, then delete your account.':'Could not delete right now. Please try again.'); }); });
-    $('signout-btn').addEventListener('click',function(){
-      load().then(function(f){ return f.au.signOut(f.auth); }).then(close).catch(function(){});
-    });
-
-    if(configured) load().catch(function(){});
   })();
   </script>
-
-  <!-- ===== APPLY GATE (sign-in required before the hiring form) ===== -->
-  <script>
-  (function(){
-    function go(which){
-      var signedIn = document.getElementById('auth-forms').style.display==='none';
-      if(signedIn){ document.getElementById('hire-open').click(); return; }
-      var a=document.querySelector('[data-auth-open]'); if(a) a.click();
-      var t=document.getElementById(which==='up'?'tab-up':'tab-in'); if(t) t.click();
-      document.getElementById('auth-title').textContent = which==='up' ? 'Step 1: Create your account' : 'Step 2: Sign in to apply';
-    }
-    if(/[?&]apply=1/.test(location.search)){ history.replaceState(null,'',location.pathname); setTimeout(function(){ go('up'); },900); }
-    // Gate: every "apply" button/link needs an account + sign in first
-    document.addEventListener('click',function(e){
-      var t=e.target.closest && e.target.closest('a[href="hiring.html"],#hire-open');
-      if(!t || window.__hpAllow) return;
-      if(document.getElementById('auth-forms').style.display==='none') return;
-      e.preventDefault(); e.stopImmediatePropagation(); go('up');
-    },true);
-  })();
-  </script>
-  <!-- ===== END APPLY GATE ===== -->
+  <!-- ===== END SIGN IN ===== -->
 <script src="/hvac-tools-brain.js?v=1" defer></script>
 <script>
 /*! Peeyush AI launcher: floating button + popup. Purane chatbot.js ki jagah.
@@ -1205,7 +945,7 @@
     btn = document.createElement("button");
     btn.id = "pjai-btn"; btn.type = "button"; btn.setAttribute("aria-label", "Peeyush AI chat kholein");
     btn.innerHTML = '<svg viewBox="0 0 100 100"><path d="M17 50Q50-8 83 50" stroke="#22d3ee" stroke-width="5" fill="none"/><circle cx="13" cy="54" r="9" fill="#22d3ee"/><circle cx="87" cy="54" r="9" fill="#22d3ee"/><rect x="18" y="20" width="64" height="62" rx="28" fill="#eaf1ff"/><rect x="25" y="31" width="50" height="40" rx="18" fill="#0a0a22"/><path d="M33 53q6-10 13 0M54 53q6-10 13 0" stroke="#22d3ee" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M43 62q7 5 14 0" stroke="#22d3ee" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
-    btn.onclick = function () { isOpen ? close() : open(); };
+    btn.onclick = function () { if (isOpen) return close(); if (window.PJGuard) window.PJGuard(open); else open(); };
 
     wrap = document.createElement("div");
     wrap.id = "pjai-box"; wrap.setAttribute("role", "dialog"); wrap.setAttribute("aria-label", "Peeyush AI");
@@ -1228,7 +968,7 @@
   function close() { wrap.classList.remove("on", "full"); isOpen = false; }
 
   if (document.body) build(); else document.addEventListener("DOMContentLoaded", build);
-  window.PeeyushChat = { open: function () { if (!wrap) build(); open(); }, close: close };
+  window.PeeyushChat = { open: function () { if (!wrap) build(); if (window.PJGuard) window.PJGuard(open); else open(); }, close: close };
 })();
 
 </script>

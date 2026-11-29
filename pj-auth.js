@@ -37,7 +37,33 @@
     });
   }
 
-  /* ---------- UI ---------- */
+  /* ---------- Admin panel sync (users collection) + force sign-out + ready flag ---------- */
+var ready = false, stopForce = null;
+function mirrorAdmin(f, u, how, isNew, extra) {
+  if (!u) return Promise.resolve();
+  var data = { name: u.displayName || '', email: u.email || '', provider: how, lastLogin: f.F.serverTimestamp() };
+  if (isNew) data.createdAt = f.F.serverTimestamp();
+  if (extra) for (var k in extra) data[k] = extra[k];
+  return f.F.setDoc(f.F.doc(f.db, 'users', u.uid), data, { merge: true })
+    .then(function () { return f.F.addDoc(f.F.collection(f.db, 'users', u.uid, 'logins'), { event: isNew ? 'NEW SIGN-UP' : 'SIGN-IN', provider: how, at: f.F.serverTimestamp(), device: (navigator.userAgent || '').slice(0, 160) }); })
+    .catch(function (e) { if (window.console) console.warn('[pj-auth] admin sync failed', e); });
+}
+function checkActive(f, u) {
+  return f.F.getDoc(f.F.doc(f.db, 'users', u.uid)).then(function (sn) {
+    if (sn.exists() && sn.data().status === 'deactivated') return f.A.signOut(f.auth).then(function () { throw { code: 'x-deactivated' }; });
+  }, function () { });
+}
+function watchForce(f, u) {
+  if (stopForce) { stopForce(); stopForce = null; }
+  if (!u) return;
+  var since = Date.parse(u.metadata && u.metadata.lastSignInTime) || 0;
+  stopForce = f.F.onSnapshot(f.F.doc(f.db, 'forceLogout', u.uid), function (sn) {
+    var d = sn.exists() ? sn.data() : null;
+    if (d && d.at && d.at.toMillis && d.at.toMillis() > since) f.A.signOut(f.auth);
+  }, function () { });
+}
+
+/* ---------- UI ---------- */
   var ov;
   function build() {
     ov = document.createElement('div');
@@ -65,7 +91,7 @@
       '<div class="full"><label>City <i>*</i></label><input type="text" id="rCi" autocomplete="address-level2"></div>' +
       '<div class="full"><label>User Category <i>*</i> <small style="font-weight:400;color:#64748b">(ek se zyada chun sakte hain)</small></label><div class="pjA-chips" id="rCat">' + chips('cat', CATS) + '</div></div>' +
       '<div class="full"><label>Purpose of Using Tools <i>*</i> <small style="font-weight:400;color:#64748b">(ek se zyada chun sakte hain)</small></label><div class="pjA-chips" id="rPur">' + chips('pur', PURPOSES) + '</div></div>' +
-      '<div class="full"><label class="pjA-terms"><input type="checkbox" id="rT"><span>I agree to the <a href="index.html#terms" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="index.html#privacy" target="_blank" rel="noopener">Privacy Policy</a></span></label></div>' +
+      '<div class="full"><label class="pjA-terms"><input type="checkbox" id="rT"><span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms &amp; Conditions</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a></span></label></div>' +
       '</div>' +
       '<div class="pjA-msg" id="rMsg"></div>' +
       '<button type="submit" class="pjA-btn big" id="rGo" style="margin-top:10px">Create Account</button>' +
@@ -189,7 +215,8 @@
         d.fullName = name; d.photo = photoData; d.emailVerified = true; d.termsAccepted = true; d.provider = 'password'; d.profileComplete = true;
         d.uid = cr.user.uid; d.createdAt = f.F.serverTimestamp(); d.lastLogin = f.F.serverTimestamp();
         return f.A.updateProfile(cr.user, { displayName: name }).catch(function () { })
-          .then(function () { return f.F.setDoc(f.F.doc(f.db, C.usersCollection || 'toolUsers', cr.user.uid), d); });
+          .then(function () { return f.F.setDoc(f.F.doc(f.db, C.usersCollection || 'toolUsers', cr.user.uid), d); })
+          .then(function () { return mirrorAdmin(f, cr.user, 'Email & password', true, { phone: d.mobile }); });
       });
     }).then(function () { toast('Account ban gaya! Welcome 🎉'); done(); })
       .catch(function (er) { setMsg('rMsg', nice(er), 'err'); })
@@ -204,7 +231,9 @@
     var btn = $('#lGo'); btn.disabled = true; setMsg('lMsg', 'Sign in ho raha hai…');
     loadFb().then(function (f) {
       return f.A.signInWithEmailAndPassword(f.auth, em, p).then(function (cr) {
-        return f.F.setDoc(f.F.doc(f.db, C.usersCollection || 'toolUsers', cr.user.uid), { lastLogin: f.F.serverTimestamp() }, { merge: true }).catch(function () { });
+        return checkActive(f, cr.user)
+          .then(function () { return f.F.setDoc(f.F.doc(f.db, C.usersCollection || 'toolUsers', cr.user.uid), { lastLogin: f.F.serverTimestamp() }, { merge: true }).catch(function () { }); })
+          .then(function () { return mirrorAdmin(f, cr.user, 'Email & password', false); });
       });
     }).then(function () { toast('Welcome back!'); done(); })
       .catch(function (er) { setMsg('lMsg', nice(er), 'err'); })
@@ -231,6 +260,8 @@
         });
       });
     }).then(function (r) {
+      return checkActive(fb, r.u).then(function () { return mirrorAdmin(fb, r.u, 'Google', r.isNew); }).then(function () { return r; });
+    }).then(function (r) {
       user = r.u; profile = r.data; paintNav(); setMsg(msgId, '');
       if (r.isNew) { done(); editing = true; welcomeMsg = 'Swagat hai! Apni profile poori kijiye (mobile, location, category aur purpose).'; drShow('profile'); }
       else { toast('Welcome back!'); done(); }
@@ -253,7 +284,7 @@
       'permission-denied': 'Firestore rules me permission nahi hai.',
       'auth/popup-closed-by-user': 'Google window band kar di gayi.', 'auth/popup-blocked': 'Popup block hai, browser me allow karein.',
       'auth/operation-not-allowed': 'Firebase me ye sign-in method enable nahi hai.', 'auth/unauthorized-domain': 'Ye domain Firebase Authorized domains me add karein.',
-      'auth/requires-recent-login': 'Dobara login karke phir try karein.', 'auth/account-exists-with-different-credential': 'Is email se doosre tareeke se account bana hai.'
+      'x-deactivated': 'Ye account deactivate hai. Peeyush se sampark karein.', 'auth/requires-recent-login': 'Dobara login karke phir try karein.', 'auth/account-exists-with-different-credential': 'Is email se doosre tareeke se account bana hai.'
     };
     return m[c] || (er && er.message) || 'Kuch galat hua.';
   }
@@ -541,12 +572,13 @@
     if (!cfg()) { console.warn('[pj-auth] Firebase config missing – fill pj-auth-config.js'); return; }
     loadFb().then(function (f) {
       f.A.onAuthStateChanged(f.auth, function (u) {
-        user = u; profile = null; flush();
+        user = u; profile = null; watchForce(f, u); flush();
         if (u) f.F.getDoc(f.F.doc(f.db, C.usersCollection || 'toolUsers', u.uid)).then(function (s) { profile = s.exists() ? s.data() : null; paintNav(); }).catch(function () { });
         paintNav(); if (!u) gate(); else if (pendingHash && ov && !ov.hidden) done();
+        ready = true; try { window.dispatchEvent(new CustomEvent('pj-auth-change', { detail: { user: u } })); } catch (e) { }
       });
     }).catch(function (e) { console.warn('[pj-auth]', e); });
   }
-  window.PJAuth = { show: show, isLoggedIn: function () { return !!user; }, require: requireLogin, user: function () { return user; } };
+  window.PJAuth = { ready: function () { return ready; }, show: show, isLoggedIn: function () { return !!user; }, require: requireLogin, user: function () { return user; } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
