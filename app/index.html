@@ -2686,5 +2686,99 @@ nav{grid-template-columns:repeat(7,1fr)}
   new MutationObserver(upd).observe(seg,{attributes:true,subtree:true,attributeFilter:['class']});upd();
 })();
 </script>
+<style id="pj-auth-steps">
+/* ===== step-by-step sign-up (design same, bas ek time par ek part) ===== */
+#af[data-mode="up"] .wz-hide{display:none!important}
+#af[data-mode="in"] #wzNext,#af[data-mode="in"] #wzBack{display:none!important}
+#af[data-mode="up"] .fsec.wz-cur{border-top:0!important;padding-top:4px!important}
+#af .fsec.wz-cur{animation:wzIn .3s ease-out}
+@keyframes wzIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#af .fsec.wz-cur{animation:none}}
+#wzNext{min-height:54px;border-radius:15px;font-size:1.02rem;background:linear-gradient(135deg,#1d6bff,#1244d0)!important;box-shadow:0 12px 26px rgba(29,107,255,.42)!important;margin-top:14px;color:#fff!important;border:0!important}
+#wzNext::after{content:"→";margin-left:10px;font-size:1.2rem}
+#wzBack{display:block}
+</style>
+<script>
+(function(){
+  var af=document.getElementById('af');if(!af)return;
+  var $=function(i){return document.getElementById(i)};
+  var prof=document.querySelectorAll('#profRows .fsec');
+  var termsLbl=$('aterms').closest('label');
+  var STEPS=[
+    [$('nameRow')],
+    [$('contactSec')],
+    [prof[0]],
+    [prof[1]],
+    [$('pwSec'),termsLbl,$('gwrap')]
+  ];
+  var last=STEPS.length-1,cur=0;
+
+  /* Next / Back buttons */
+  var next=document.createElement('button');next.type='button';next.id='wzNext';next.className='btn pri';next.textContent='Aage badhein';
+  var back=document.createElement('button');back.type='button';back.id='wzBack';back.className='lnk';back.textContent='← Peeche jayein';
+  $('asub').parentNode.insertBefore(next,$('asub'));
+  $('asub').parentNode.insertBefore(back,$('asub').nextSibling);
+
+  function render(){
+    STEPS.forEach(function(g,i){g.forEach(function(el){if(!el)return;el.classList.toggle('wz-hide',i!==cur);if(g[0]===el)el.classList.toggle('wz-cur',i===cur)})});
+    $('asub').classList.toggle('wz-hide',cur!==last);
+    next.classList.toggle('wz-hide',cur===last);
+    back.classList.toggle('wz-hide',cur===0);
+    $('aerr').textContent='';$('aerr').style.color='';
+  }
+
+  /* validation of the current step; returns error text or '' */
+  var NAME=/^[A-Za-z\u00C0-\u024F\u0900-\u097F][A-Za-z\u00C0-\u024F\u0900-\u097F .'-]*$/;
+  function check(i){
+    if(i===0){
+      var fn=$('afn').value.trim(),mn=$('amn').value.trim(),ln=$('aln').value.trim();
+      if(!fn||!NAME.test(fn))return 'Enter your first name (letters only).';
+      if(mn&&!NAME.test(mn))return 'Middle name me sirf letters likhein.';
+      if(!ln||!NAME.test(ln))return 'Enter your last name (letters only).';
+    }
+    if(i===1){
+      var d=$('aph').value.replace(/\D/g,'');
+      if($('acc').value==='+91'){d=d.replace(/^(91|0)(?=\d{10}$)/,'');if(!/^[6-9]\d{9}$/.test(d))return 'Enter a valid mobile number with the correct country code.'}
+      else if(d.length<7||d.length>15)return 'Enter a valid mobile number with the correct country code.';
+      if(!/^\S+@\S+\.\S+$/.test($('ae').value.trim()))return 'Enter a valid email address.';
+    }
+    if(i===2){
+      if(!$('aocc').value)return 'Select karein ki aap kaun hain (Student, Job seeker, etc.).';
+      if(!document.querySelector('#apurp input:checked'))return 'App use karne ka kam se kam ek purpose chunein.';
+    }
+    if(i===3){
+      var ind=$('actry').value==='India',st=ind?$('ast').value:$('ast2').value.trim();
+      if(!$('actry').value)return 'Country chunein.';
+      if(!st)return 'State / Province chunein ya likhein.';
+      if(!$('acity').value.trim())return 'Apna city likhein.';
+    }
+    return '';
+  }
+  function go(n){cur=Math.max(0,Math.min(last,n));render();var c=STEPS[cur][0];if(c&&c.scrollIntoView)c.scrollIntoView({block:'nearest',behavior:'smooth'});
+    var f=c&&c.querySelector('input:not([type=hidden]),select');if(f&&cur!==2&&cur!==3)setTimeout(function(){try{f.focus({preventScroll:true})}catch(e){}},50)}
+  function advance(){
+    var e=check(cur);if(e){$('aerr').style.color='';$('aerr').textContent=e;return}
+    go(cur+1);
+  }
+  next.addEventListener('click',advance);
+  back.addEventListener('click',function(){go(cur-1)});
+
+  /* Enter key = Next (last step me normal submit) */
+  af.addEventListener('keydown',function(ev){
+    if(ev.key!=='Enter'||af.dataset.mode!=='up'||cur===last)return;
+    var t=ev.target;if(t.tagName==='BUTTON'||t.tagName==='TEXTAREA')return;
+    ev.preventDefault();advance();
+  });
+  /* safety: submit before last step should never create the account */
+  af.addEventListener('submit',function(ev){
+    if(af.dataset.mode==='up'&&cur!==last){ev.preventDefault();ev.stopImmediatePropagation();advance()}
+  },true);
+
+  /* Create Account / Sign In tab switch */
+  $('aseg').addEventListener('click',function(e){if(e.target.dataset&&e.target.dataset.t){if(e.target.dataset.t==='up')cur=0;setTimeout(render,0)}});
+
+  render();
+})();
+</script>
 </body>
 </html>
