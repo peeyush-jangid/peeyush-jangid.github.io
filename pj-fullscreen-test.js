@@ -1,84 +1,83 @@
-/* ===== PJ Tools – Practice Test Full Screen =====
-   Practice Test tab / button / "Start test" par click karte hi page full screen ho jata hai.
+/* ===== PJ Tools – Practice Test Full Screen (sirf test full screen hoga) =====
+   Jab user "Start test →" dabata hai, tab sirf test ka area full screen hota hai.
+   Tool ka baaki page, tabs, header, footer – kuch nahi badalta.
    Use: pj-tools.html me pj-auth.js ke baad ye line add karein:
    <script src="pj-fullscreen-test.js"></script>
 */
 (function () {
   'use strict';
+  if (!document.getElementById('toolView')) return; // sirf pj-tools.html par chalega
 
-  /* ---------- CSS (script khud inject karta hai) ---------- */
-  var css = [
-    'body.pj-fs .nav, body.pj-fs .foot, body.pj-fs .thead { display:none !important; }',
-    'body.pj-fs #toolView { max-width:none; padding:14px 18px; }',
-    '#pjFsBtn{display:none;position:fixed;right:14px;bottom:14px;z-index:9999;padding:10px 16px;',
-    '  border:0;border-radius:999px;background:#6d28d9;color:#fff;font:600 14px Poppins,sans-serif;',
-    '  cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}',
-    '#pjFsBtn.show{display:block}'
-  ].join('\n');
+  /* ---------- CSS ---------- */
   var st = document.createElement('style');
-  st.textContent = css;
+  st.textContent = [
+    '#ppq:fullscreen{overflow:auto;padding:22px 18px 60px;box-sizing:border-box;width:100%;height:100%;background:var(--pj-fs-bg,#050816)}',
+    '#ppq:-webkit-full-screen{overflow:auto;padding:22px 18px 60px;box-sizing:border-box;width:100%;height:100%;background:var(--pj-fs-bg,#050816)}',
+    '#ppq:fullscreen .card{max-width:900px;margin-left:auto;margin-right:auto}',
+    '#ppq:-webkit-full-screen .card{max-width:900px;margin-left:auto;margin-right:auto}',
+    '#pjQuizExit{position:fixed;top:12px;right:14px;z-index:10;padding:9px 15px;border:0;border-radius:999px;',
+    '  background:#6d28d9;color:#fff;font:600 13px Poppins,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.35)}'
+  ].join('\n');
   document.head.appendChild(st);
 
-  /* ---------- Floating button ---------- */
-  var btn = document.createElement('button');
-  btn.id = 'pjFsBtn';
-  btn.type = 'button';
-  document.body.appendChild(btn);
-
-  var el = document.documentElement;
-  var toolView = document.getElementById('toolView');
-  if (!toolView) return; // sirf pj-tools.html par chalega
-
-  function isFS() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+  function getQ() { return document.getElementById('ppq'); }
+  function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  function quizIsFS() { var f = fsEl(); return !!f && f.id === 'ppq'; }
 
   function enterFS() {
+    var q = getQ(); if (!q) return;
+    var light = document.documentElement.getAttribute('data-hub') === 'light';
+    q.style.setProperty('--pj-fs-bg', light ? '#f3f5ff' : '#050816');
     try {
-      var r = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (r) { var p = r.call(el); if (p && p.catch) p.catch(function () {}); }
+      var r = q.requestFullscreen || q.webkitRequestFullscreen;
+      if (r) { var p = r.call(q); if (p && p.catch) p.catch(function () {}); }
     } catch (e) {}
   }
 
   function exitFS() {
-    if (isFS()) {
+    if (fsEl()) {
       try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) {}
     }
   }
 
-  /* Practice Test abhi khula hai? */
-  function testOpen() {
-    return !toolView.hidden && !!document.querySelector(
-      '#toolBody #lt .tab.on[data-t="test"], #toolBody .pp-lv button.on[data-m="test"], #toolBody #ppq > *'
-    );
+  /* ---------- Exit button (quiz dobara render hota hai to wapas laga deta hai) ---------- */
+  var obs = null;
+  function ensureExit() {
+    var q = getQ(); if (!q || !quizIsFS()) return;
+    if (!q.querySelector('#pjQuizExit')) {
+      var b = document.createElement('button');
+      b.id = 'pjQuizExit'; b.type = 'button'; b.textContent = '✕ Exit Full Screen';
+      b.addEventListener('click', exitFS);
+      q.insertBefore(b, q.firstChild);
+    }
   }
 
-  function sync() {
-    var fs = isFS() && !toolView.hidden;
-    document.body.classList.toggle('pj-fs', fs);
-    btn.classList.toggle('show', fs || testOpen());
-    btn.textContent = fs ? '✕ Exit Full Screen' : '⛶ Full Screen';
+  function onFsChange() {
+    var q = getQ();
+    if (quizIsFS()) {
+      ensureExit();
+      if (q && !obs) { obs = new MutationObserver(ensureExit); obs.observe(q, { childList: true }); }
+      q.scrollTop = 0;
+    } else {
+      if (obs) { obs.disconnect(); obs = null; }
+      var x = document.getElementById('pjQuizExit'); if (x) x.remove();
+    }
   }
+  document.addEventListener('fullscreenchange', onFsChange);
+  document.addEventListener('webkitfullscreenchange', onFsChange);
 
-  btn.addEventListener('click', function () { isFS() ? exitFS() : enterFS(); });
-
-  /* Click par fullscreen (browser ko user gesture chahiye) */
+  /* ---------- "Start test →" par click => sirf test full screen ---------- */
   document.addEventListener('click', function (e) {
-    var b = e.target.closest('#toolBody button');
+    var b = e.target.closest('#ppgo');
     if (!b) return;
-    var goTest = b.dataset.t === 'test' || b.dataset.m === 'test' || b.id === 'ppgo';
-    var goOther = (b.closest('#lt') && b.dataset.t && b.dataset.t !== 'test') || b.dataset.m === 'sheet';
-    if (goTest) enterFS(); else if (goOther) exitFS();
-    setTimeout(sync, 60);
+    enterFS(); // click ke andar hi hona zaroori hai (browser rule)
+    setTimeout(function () {
+      var q = getQ();
+      // agar sawaal hi nahi bane (koi quiz render nahi hua) to full screen band
+      if (q && !q.querySelector('.pp-q')) exitFS();
+    }, 200);
   }, true);
 
-  /* Tool se bahar jaate hi fullscreen band */
-  window.addEventListener('hashchange', function () {
-    setTimeout(function () {
-      if (testOpen()) { if (!isFS()) enterFS(); } else exitFS();
-      sync();
-    }, 250);
-  });
-
-  document.addEventListener('fullscreenchange', sync);
-  document.addEventListener('webkitfullscreenchange', sync);
-  sync();
+  /* Tool se bahar jaate hi full screen band */
+  window.addEventListener('hashchange', exitFS);
 })();
