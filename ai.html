@@ -74,7 +74,7 @@ h2{margin:6px 0 12px;font-size:1.3rem}h3{margin:0 0 8px;font-size:1rem}
 .thk .tb{padding:2px 12px 10px;color:var(--mt,#9aa4bf);white-space:pre-wrap;line-height:1.5}
 .thk.live summary .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7c5cff;animation:thp 1s infinite}
 @keyframes thp{0%,100%{opacity:.25}50%{opacity:1}}
-</style><link rel="stylesheet" href="https://peeyush-jangid.github.io/pj-auth.css"></head><body>
+</style><link rel="stylesheet" href="https://peeyush-jangid.pages.dev/pj-auth.css"></head><body>
 <svg width="0" height="0" style="position:absolute"><symbol id="rb" viewBox="0 0 100 100"><path d="M17 50Q50-8 83 50" stroke="#22d3ee" stroke-width="5" fill="none"/><circle cx="13" cy="54" r="9" fill="#22d3ee"/><circle cx="87" cy="54" r="9" fill="#22d3ee"/><rect x="30" y="80" width="40" height="18" rx="9" fill="#c7d7ff"/><rect x="18" y="20" width="64" height="62" rx="28" fill="#eaf1ff"/><rect x="25" y="31" width="50" height="40" rx="18" fill="#0a0a22"/><path d="M33 53q6-10 13 0M54 53q6-10 13 0" stroke="#22d3ee" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M43 62q7 5 14 0" stroke="#22d3ee" stroke-width="3" fill="none" stroke-linecap="round"/></symbol></svg>
 <div id="app">
 <section class="scr on" id="s-home">
@@ -95,7 +95,7 @@ h2{margin:6px 0 12px;font-size:1.3rem}h3{margin:0 0 8px;font-size:1rem}
   <input type="file" id="file" hidden multiple accept=".pdf,.txt,.csv,.json,.md,.xlsx,.xls,.docx,image/*"></div>
 </section>
 
-<section class="scr" id="s-tools"><h2>🧰 AI Tools</h2><div class="grid4" id="toolGrid"></div><p style="color:var(--mt);font-size:.78rem;margin-top:14px">Aur free tools: <a href="https://peeyush-jangid.github.io/pj-tools.html" style="color:#7dd3fc">PJ Tools Hub →</a></p></section>
+<section class="scr" id="s-tools"><h2>🧰 AI Tools</h2><div class="grid4" id="toolGrid"></div><p style="color:var(--mt);font-size:.78rem;margin-top:14px">Aur free tools: <a href="https://peeyush-jangid.pages.dev/pj-tools.html" style="color:#7dd3fc">PJ Tools Hub →</a></p></section>
 <section class="scr" id="s-rewards"><h2>🏆 Rewards</h2><div class="kpi" id="rw"></div><p style="color:var(--mt);font-size:.8rem">Har AI request par +10 points. Roz use karo, streak badhao. 7 din streak = +100 bonus.</p></section>
 <section class="scr" id="s-history"><h2>🕘 Chat History</h2><input class="f" id="hs" placeholder="Search chats..." oninput="hist()" style="width:100%;background:#0d0b3a;border:1px solid #3b3590;border-radius:12px;padding:10px;margin-bottom:10px"><div id="hist"></div></section>
 <section class="scr" id="s-account"><div id="acct"></div></section>
@@ -104,7 +104,7 @@ h2{margin:6px 0 12px;font-size:1.3rem}h3{margin:0 0 8px;font-size:1rem}
 <nav class="nav" id="nav"></nav><div class="toast" id="toast"></div>
 </div>
 
-<script src="https://peeyush-jangid.github.io/firebase-config.js" onerror="void 0"></script>
+<script src="https://peeyush-jangid.pages.dev/firebase-config.js" onerror="void 0"></script>
 <script>
 const CFG={API:"https://morning-union-c527.pusjangid123.workers.dev",ADMIN:"peeyush.jangid@outlook.com",FB:"10.12.2"};
 const $=id=>document.getElementById(id);
@@ -167,7 +167,7 @@ function homeSend(){const q=$('hq').value.trim();newChat();if(q){inp.value=q;sen
 function sync(){$('tWeb').classList.toggle('on',web);$('tAgent').classList.toggle('on',agent);$('tThink').classList.toggle('on',D.set.think!==false);$('tVoice').classList.toggle('on',!!rec);if(D.set.lang)lang.value=D.set.lang}
 $('tWeb').onclick=()=>{web=!web;sync();if(web)toast('Live web search ke liye Worker me search jodna hoga')};$('tAgent').onclick=()=>{agent=!agent;sync()};$('tThink').onclick=()=>{D.set.think=D.set.think===false;save();sync();toast(D.set.think===false?'Think band':'🧠 Think chalu: AI soch kar jawab dega')};lang.onchange=()=>{D.set.lang=lang.value;save()};
 function tool(i){const t=TOOLS[i];bump('stats/public',{tools:1});pub.tools=(pub.tools||0)+1;
- if(t[2]=='link')return location.href='https://peeyush-jangid.github.io/pj-tools.html';
+ if(t[2]=='link')return location.href='https://peeyush-jangid.pages.dev/pj-tools.html';
  if(t[2]=='qr'){const v=prompt('QR ke liye text / link:');if(v)window.open('https://api.qrserver.com/v1/create-qr-code/?size=400x400&data='+encodeURIComponent(v));return}
  if(t[2]=='tts'){const v=prompt('Bolne ke liye text:');if(v)speak(v);return}
  if(t[2]=='task'){const v=prompt('Reminder / task:');if(v){D.set.tasks=(D.set.tasks||[]).concat(v);save();toast('Task save ✅')}return}
@@ -205,7 +205,7 @@ async function reply(ctx,imgs,hadFile){busy=true;window.__stopped=0;setSnd();let
   if(U){db.doc('users/'+U.uid).set({requests:FB.firestore.FieldValue.increment(1),lastActive:FB.firestore.FieldValue.serverTimestamp()},{merge:true}).catch(()=>{});
    if(D.set.cloud!==false)db.doc('users/'+U.uid+'/chats/'+cur.id).set({t:cur.t,m:JSON.stringify(cur.m),u:Date.now()}).catch(()=>{})}}
  if(D.voiceUsed){speak(out.c);D.voiceUsed=false}}
-  var CONFIG={PHONE_TEXT:"+91 99285 79369",EMAIL:"peeyush.jangid@outlook.com",CV:"https://peeyush-jangid.github.io/Peeyush_Kumar_Jangid_Resume.pdf",SITE:"https://peeyush-jangid.github.io/"};
+  var CONFIG={PHONE_TEXT:"+91 99285 79369",EMAIL:"peeyush.jangid@outlook.com",CV:"https://peeyush-jangid.pages.dev/Peeyush_Kumar_Jangid_Resume.pdf",SITE:"https://peeyush-jangid.pages.dev/"};
 var CORE_PROMPT =
     "You are Peeyush AI, a helpful, accurate and friendly AI assistant that works like ChatGPT. You live on Peeyush Kumar Jangid's website and app. You are an AI, not a human. If asked about yourself, say you are Peeyush AI, powered by an open-source Llama language model; never claim to be ChatGPT or made by OpenAI.\n" +
     "HOW TO ANSWER:\n" +
@@ -517,13 +517,13 @@ buildNav();LS('rem',[]).forEach(sched);
 })();
 
 </script><div id="pjlock"><div class="in"><svg class="rbl"><use href="#rb"/></svg><h2>Peeyush <span class="ai">AI</span></h2><p id="pjlockT">Sign-in check ho raha hai…</p><button class="btn" id="pjlockB" style="display:none;width:100%" onclick="PJAuth.show('log')">Sign in / Create account</button></div></div>
-<script src="https://peeyush-jangid.github.io/pj-auth-config.js" onerror="void 0"></script>
+<script src="https://peeyush-jangid.pages.dev/pj-auth-config.js" onerror="void 0"></script>
 <script>
 window.PJ_AUTH=window.PJ_AUTH||{};
 window.PJ_AUTH.emailjs=window.PJ_AUTH.emailjs||{publicKey:'LseLZHwL5hoL1c3jl',serviceId:'service_kboz44w',templateId:'template_21sospt'};
 window.PJ_AUTH.usersCollection=window.PJ_AUTH.usersCollection||'toolUsers';
 </script>
-<script src="https://peeyush-jangid.github.io/pj-auth.js"></script>
+<script src="https://peeyush-jangid.pages.dev/pj-auth.js"></script>
 <script>
 (function(){
  var lock=document.getElementById('pjlock'),t=document.getElementById('pjlockT'),b=document.getElementById('pjlockB'),t0=Date.now(),rl=false;
