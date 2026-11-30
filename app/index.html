@@ -13,14 +13,14 @@
 <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
 <meta name="author" content="Peeyush Kumar Jangid">
 <meta name="keywords" content="Peeyush Jangid, Peeyush Kumar Jangid, Peeyush Jangid App, Peeyush Jangid HVAC, HVAC Project Engineer Jaipur">
-<link rel="canonical" href="https://peeyush-jangid.github.io/app/">
+<link rel="canonical" href="https://peeyush-jangid.pages.dev/app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Peeyush Jangid App">
 <meta property="og:title" content="Peeyush Kumar Jangid – HVAC Project Engineer">
 <meta property="og:description" content="HVAC Project Engineer in Jaipur: site supervision, AutoCAD 2D, pre-commissioning and project coordination.">
-<meta property="og:url" content="https://peeyush-jangid.github.io/app/">
+<meta property="og:url" content="https://peeyush-jangid.pages.dev/app/">
 <meta name="twitter:card" content="summary">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Peeyush Jangid App","alternateName":["Peeyush Jangid","Peeyush Kumar Jangid App"],"url":"https://peeyush-jangid.github.io/app/"},{"@type":"Person","name":"Peeyush Kumar Jangid","alternateName":"Peeyush Jangid","jobTitle":"HVAC Project Engineer","address":{"@type":"PostalAddress","addressLocality":"Jaipur","addressRegion":"Rajasthan","addressCountry":"IN"},"url":"https://peeyush-jangid.github.io/app/"}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","name":"Peeyush Jangid App","alternateName":["Peeyush Jangid","Peeyush Kumar Jangid App"],"url":"https://peeyush-jangid.pages.dev/app/"},{"@type":"Person","name":"Peeyush Kumar Jangid","alternateName":"Peeyush Jangid","jobTitle":"HVAC Project Engineer","address":{"@type":"PostalAddress","addressLocality":"Jaipur","addressRegion":"Rajasthan","addressCountry":"IN"},"url":"https://peeyush-jangid.pages.dev/app/"}]}</script>
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f6fc">
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#060e1c">
 <meta name="color-scheme" content="light dark">
@@ -1555,7 +1555,7 @@ a.card.file{position:relative;padding-right:80px}
     $('notes').innerHTML=list.length?list.map(function(n){return card(n,ext(n).slice(0,3).toUpperCase())}).join(''):'<div class="empty">No notes or drawings yet. New files will appear here.</div>';
   }
   $('ftypes').addEventListener('click',function(e){if(e.target.dataset.t){cur=e.target.dataset.t;drawNotes()}});
-  var REPO='peeyush-jangid/peeyush-jangid.github.io',SITE='https://peeyush-jangid.github.io/';
+  var REPO='peeyush-jangid/peeyush-jangid.github.io',SITE='https://peeyush-jangid.pages.dev/';
   function list(dir){
     return fetch('https://api.github.com/repos/'+REPO+'/contents/'+dir).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){
       return a.filter(function(x){return x.type==='file'&&x.name.toLowerCase()!=='readme.txt'}).map(function(x){return{title:x.name.replace(/\.[^.]+$/,'').replace(/[_]+/g,' '),url:SITE+dir+'/'+encodeURIComponent(x.name)}});
@@ -2026,7 +2026,7 @@ a.card.file{position:relative;padding-right:80px}
   if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
 
   /* ---------- account menu: profile, downloads, saved items, support & sharing ---------- */
-  var APP_SHARE_URL='https://peeyush-jangid.github.io/app/';
+  var APP_SHARE_URL='https://peeyush-jangid.pages.dev/app/';
   var DOWNLOADS_KEY='pj_app_download_history_v1';
   var SAVED_KEY='pj_app_saved_items_v1';
   function readAccountList(key){try{return JSON.parse(localStorage.getItem(key)||'[]')}catch(e){return[]}}
