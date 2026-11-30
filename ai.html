@@ -66,6 +66,14 @@ h2{margin:6px 0 12px;font-size:1.3rem}h3{margin:0 0 8px;font-size:1rem}
 #pjlock .in{max-width:340px}#pjlock .rbl{width:110px;height:110px;margin:0 auto 10px}#pjlock h2{margin:0 0 8px}#pjlock p{color:var(--mt);font-size:.9rem;line-height:1.6;margin:0 0 16px}
 .mb ol{margin:4px 0;padding-left:22px}.mb li{margin:2px 0}.mb blockquote{border-left:3px solid #8b5cf6;margin:6px 0;padding:2px 10px;color:#c7ccff}.mb hr{border:0;border-top:1px solid #3b3590;margin:10px 0}.mb th{border:1px solid #4a43b8;padding:4px 8px;background:#1a1750;text-align:left}
 .cb{margin:8px 0;border:1px solid #3b3590;border-radius:12px;overflow:hidden;background:#020617}.cbh{display:flex;justify-content:space-between;align-items:center;background:#14123f;padding:4px 10px;font-size:.72rem;color:var(--mt)}.cbh button{background:none;border:0;color:#c7ccff;font-size:.74rem}.cb pre{margin:0;border-radius:0}
+.thk{margin:0 0 10px;border:1px solid var(--bd,#2a3550);border-radius:12px;background:rgba(124,92,255,.08);font-size:13px;overflow:hidden}
+.thk summary{cursor:pointer;padding:8px 12px;list-style:none;color:var(--mt,#9aa4bf);font-weight:600;display:flex;align-items:center;gap:6px}
+.thk summary::-webkit-details-marker{display:none}
+.thk summary:after{content:'▾';margin-left:auto;transition:.2s}
+.thk[open] summary:after{transform:rotate(180deg)}
+.thk .tb{padding:2px 12px 10px;color:var(--mt,#9aa4bf);white-space:pre-wrap;line-height:1.5}
+.thk.live summary .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#7c5cff;animation:thp 1s infinite}
+@keyframes thp{0%,100%{opacity:.25}50%{opacity:1}}
 </style><link rel="stylesheet" href="https://peeyush-jangid.github.io/pj-auth.css"></head><body>
 <svg width="0" height="0" style="position:absolute"><symbol id="rb" viewBox="0 0 100 100"><path d="M17 50Q50-8 83 50" stroke="#22d3ee" stroke-width="5" fill="none"/><circle cx="13" cy="54" r="9" fill="#22d3ee"/><circle cx="87" cy="54" r="9" fill="#22d3ee"/><rect x="30" y="80" width="40" height="18" rx="9" fill="#c7d7ff"/><rect x="18" y="20" width="64" height="62" rx="28" fill="#eaf1ff"/><rect x="25" y="31" width="50" height="40" rx="18" fill="#0a0a22"/><path d="M33 53q6-10 13 0M54 53q6-10 13 0" stroke="#22d3ee" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M43 62q7 5 14 0" stroke="#22d3ee" stroke-width="3" fill="none" stroke-linecap="round"/></symbol></svg>
 <div id="app">
@@ -83,7 +91,7 @@ h2{margin:6px 0 12px;font-size:1.3rem}h3{margin:0 0 8px;font-size:1rem}
  <div class="msgs" id="msgs"></div>
  <div class="comp"><div class="att" id="att"></div>
   <div class="inb"><button class="ib" style="width:36px" onclick="file.click()">📎</button><textarea id="inp" rows="1" placeholder="Ask anything..."></textarea><button class="snd" onclick="send()">➤</button></div>
-  <div class="tg"><span class="pill" id="tWeb">🌐 Web</span><span class="pill" id="tVoice" onclick="toggleMic()">🎤 Voice</span><span class="pill" id="tAgent">⚡ Agent</span><select id="lang"><option value="hi">हिन्दी</option><option value="en">English</option></select><select id="mode"><option value="chat">💬 Chat</option><option value="code">💻 Code</option><option value="study">📚 Study</option><option value="research">🔬 Research</option></select></div>
+  <div class="tg"><span class="pill" id="tWeb">🌐 Web</span><span class="pill" id="tVoice" onclick="toggleMic()">🎤 Voice</span><span class="pill" id="tAgent">⚡ Agent</span><span class="pill" id="tThink" title="Jawab se pehle soch kar jawab de">🧠 Think</span><select id="lang"><option value="hi">हिन्दी</option><option value="en">English</option></select><select id="mode"><option value="chat">💬 Chat</option><option value="code">💻 Code</option><option value="study">📚 Study</option><option value="research">🔬 Research</option></select></div>
   <input type="file" id="file" hidden multiple accept=".pdf,.txt,.csv,.json,.md,.xlsx,.xls,.docx,image/*"></div>
 </section>
 
@@ -156,8 +164,8 @@ function live(){const t=D.chats.reduce((a,c)=>a+c.m.length,0);const s=[['👥',p
 function stats(){$('rw').innerHTML=[['Points ⭐',D.pts],['Streak 🔥',D.streak+' din'],['Level',1+Math.floor(D.pts/200)],['Requests',D.reqs]].map(x=>`<div><b>${x[1]}</b><small>${x[0]}</small></div>`).join('')}
 function homeGo(k){if(k=='chat'){newChat()}else if(k=='web'){newChat();web=true;sync()}else if(k=='agent'){newChat();agent=true;sync()}else if(k=='voice'){newChat();toggleMic()}else if(k=='file'){newChat();file.click()}else go(k)}
 function homeSend(){const q=$('hq').value.trim();newChat();if(q){inp.value=q;send()}$('hq').value=''}
-function sync(){$('tWeb').classList.toggle('on',web);$('tAgent').classList.toggle('on',agent);$('tVoice').classList.toggle('on',!!rec);if(D.set.lang)lang.value=D.set.lang}
-$('tWeb').onclick=()=>{web=!web;sync();if(web)toast('Live web search ke liye Worker me search jodna hoga')};$('tAgent').onclick=()=>{agent=!agent;sync()};lang.onchange=()=>{D.set.lang=lang.value;save()};
+function sync(){$('tWeb').classList.toggle('on',web);$('tAgent').classList.toggle('on',agent);$('tThink').classList.toggle('on',D.set.think!==false);$('tVoice').classList.toggle('on',!!rec);if(D.set.lang)lang.value=D.set.lang}
+$('tWeb').onclick=()=>{web=!web;sync();if(web)toast('Live web search ke liye Worker me search jodna hoga')};$('tAgent').onclick=()=>{agent=!agent;sync()};$('tThink').onclick=()=>{D.set.think=D.set.think===false;save();sync();toast(D.set.think===false?'Think band':'🧠 Think chalu: AI soch kar jawab dega')};lang.onchange=()=>{D.set.lang=lang.value;save()};
 function tool(i){const t=TOOLS[i];bump('stats/public',{tools:1});pub.tools=(pub.tools||0)+1;
  if(t[2]=='link')return location.href='https://peeyush-jangid.github.io/pj-tools.html';
  if(t[2]=='qr'){const v=prompt('QR ke liye text / link:');if(v)window.open('https://api.qrserver.com/v1/create-qr-code/?size=400x400&data='+encodeURIComponent(v));return}
@@ -172,10 +180,11 @@ function exportChat(){if(!cur)return;const a=document.createElement('a');a.href=
 function hist(){const q=($('hs')?.value||'').toLowerCase();$('hist').innerHTML=D.chats.filter(c=>c.t.toLowerCase().includes(q)).map(c=>`<div class="hi"><span onclick="openChat(${c.id})">💬 ${esc(c.t)}</span><button class="pill" onclick="delChat(${c.id})">✕</button></div>`).join('')||'<p style="color:var(--mt)">Abhi koi chat nahi.</p>'}
 function openChat(id){cur=D.chats.find(c=>c.id==id);go('chat')}
 function delChat(id){D.chats=D.chats.filter(c=>c.id!=id);if(cur&&cur.id==id)cur=null;save();if(db&&U)db.doc('users/'+U.uid+'/chats/'+id).delete().catch(()=>{});hist()}
+function thkHTML(t,secs,live,open){if(!t&&!live)return'';return'<details class="thk'+(live?' live':'')+'"'+(open?' open':'')+'><summary>'+(live?'<span class="dot"></span> Soch raha hai…':'🧠 '+(secs||1)+' sec soch kar jawab diya')+'</summary><div class="tb">'+esc(t||'')+'</div></details>'}
 function msgHTML(m,i,last){const u=m.r=='user';
  if(u)return`<div class="m u"><div class="mb">${md(m.c)}</div><div class="ua">👤</div></div>`;
  const src=m.src&&m.src.length?`<div class="src">🔗 Sources:${m.src.map(s=>`<a href="${esc(s.url||s)}" target="_blank" rel="noopener">${esc(s.title||s.url||s)}</a>`).join('')}</div>`:'';
- return`<div class="m"><div class="av s"><svg class="rbt"><use href="#rb"/></svg></div><div class="mb">${md(m.c)}${src}</div></div><div class="acts"><button onclick="speak(cur.m[${i}].c)">🔊 Listen</button><button onclick="cp(${i})">📋 Copy</button>${last?'<button onclick="regen()">🔄 Regenerate</button>':''}<button onclick="like(${i})">${D.likes[cur.id+'_'+i]?'👍 Liked':'👍 Like'}</button><button onclick="share(${i})">↗ Share</button></div>`}
+ return`<div class="m"><div class="av s"><svg class="rbt"><use href="#rb"/></svg></div><div class="mb">${thkHTML(m.th,m.ths)}${md(m.c)}${src}</div></div><div class="acts"><button onclick="speak(cur.m[${i}].c)">🔊 Listen</button><button onclick="cp(${i})">📋 Copy</button>${last?'<button onclick="regen()">🔄 Regenerate</button>':''}<button onclick="like(${i})">${D.likes[cur.id+'_'+i]?'👍 Liked':'👍 Like'}</button><button onclick="share(${i})">↗ Share</button></div>`}
 function renderMsgs(){const ms=cur?cur.m:[];
  if(!ms.length){msgs.innerHTML=`<div style="text-align:center;padding:20px 0"><div style="width:120px;height:120px;margin:auto"><svg class="rbt"><use href="#rb"/></svg></div><h2>Hello! 👋 <span class="ai">Peeyush AI</span></h2><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${['HVAC me TR kya hota hai?','Resume improve karo','Aaj ki latest news','Python calculator banao'].map(q=>`<button class="pill" onclick="inp.value='${q}';send()">${q}</button>`).join('')}</div></div>`;return}
  msgs.innerHTML=ms.map((m,i)=>msgHTML(m,i,i==ms.length-1)).join('');msgs.scrollTop=msgs.scrollHeight}
@@ -187,8 +196,8 @@ async function send(){if(busy){if(!inp.value.trim()&&window.__ctrl){window.__sto
  inp.value='';inp.style.height='auto';files=[];renderAtt();renderMsgs();typing();await reply(ctx,imgs,hadFile)}
 function setSnd(){document.querySelectorAll('#s-chat .snd').forEach(b=>b.textContent=busy?'■':'➤')}
 async function reply(ctx,imgs,hadFile){busy=true;window.__stopped=0;setSnd();let out,part='';
- try{out=await ask(ctx,imgs,t=>{part=t;const b=document.querySelector('#typ .mb');if(b){b.classList.remove('ty');b.innerHTML=md(t);msgs.scrollTop=msgs.scrollHeight}})}catch(e){out={c:part.trim()?part:(window.__stopped?'⏹ Jawab roka gaya.':'⚠️ Jawab laane me dikkat hui, dobara try karein. ('+e.message+')')}}
- $('typ')?.remove();cur.m.push({r:'ai',c:out.c,src:out.sources||(window.PJX?PJX.takeSrc():null)});busy=false;setSnd();
+ try{window.__th={t:'',s:0,live:false};out=await ask(ctx,imgs,t=>{part=t;const b=document.querySelector('#typ .mb');if(b){b.classList.remove('ty');const h=window.__th;b.innerHTML=thkHTML(h.t,h.s,false)+md(t);msgs.scrollTop=msgs.scrollHeight}},h=>{const b=document.querySelector('#typ .mb');if(b){b.classList.remove('ty');b.innerHTML=thkHTML(h.t,h.s,h.live,h.live);const tb=b.querySelector('.tb');if(tb)tb.scrollTop=tb.scrollHeight;msgs.scrollTop=msgs.scrollHeight}})}catch(e){out={c:part.trim()?part:(window.__stopped?'⏹ Jawab roka gaya.':'⚠️ Jawab laane me dikkat hui, dobara try karein. ('+e.message+')')}}
+ $('typ')?.remove();cur.m.push({r:'ai',c:out.c,th:out.th||'',ths:out.ths||0,src:out.sources||(window.PJX?PJX.takeSrc():null)});busy=false;setSnd();
  D.reqs++;D.pts+=10;const d=new Date().toDateString();if(D.last!=d){const y=new Date(Date.now()-864e5).toDateString();D.streak=D.last==y?D.streak+1:1;D.last=d;if(D.streak%7==0)D.pts+=100}
  save();renderMsgs();hist();
  if(db){const f={requests:1,chat:1};if(web)f.web=1;if(agent)f.agent=1;if(rec||D.voiceUsed)f.voice=1;if(hadFile)f.file=1;
@@ -222,7 +231,7 @@ var CORE_PROMPT =
     "Contact: phone/WhatsApp " + CONFIG.PHONE_TEXT + ", email " + CONFIG.EMAIL + ", CV " + CONFIG.CV + ", job offer form " + CONFIG.SITE + "?open=otw, hiring form " + CONFIG.SITE + "?open=hire. " +
     "Do not claim facts about Peeyush beyond this profile.";
 const HV_RE=/(hvac|\bac\b|tonnage|\btr\b|btu|cfm|duct|chiller|vrv|vrf|cooling|heat load|pipe|pump|cable|mcb|breaker|psychro|wet bulb|dew point|\bcop\b|\beer\b|vfd|boq|refrigerant|static pressure)/i;
-async function ask(ctx,imgs,onTok){const s=D.set,api=s.api||CFG.API,l=lang.value;
+async function ask(ctx,imgs,onTok,onTh){const s=D.set,api=s.api||CFG.API,l=lang.value;
  let sys=[CORE_PROMPT,(l=='hi'?"Language style: the user likes Hinglish (Hindi written in English letters) like a WhatsApp chat. Use simple everyday words and keep technical terms in English (formula, sheet, cell, notes, project). NEVER use formal or Sanskrit-style Hindi such as 'vatavaran', 'ghatnaon', 'prayas', 'pramukh', 'madadgar', 'kripya'. Example of the right style: 'Excel me VLOOKUP ek formula hai jo table me value dhoondhta hai. Example: =VLOOKUP(A2,Sheet2!A:B,2,0)'. If the user writes in Devanagari, reply in Devanagari; if in English, reply in English.":"Reply in clear, simple English unless the user writes in another language.")+" Finish every task completely and correctly; if unsure, say so instead of guessing.",cfgAI.system,SYS[mode.value],agent?'Agent mode: break the task into steps, give a plan, then do it.':'',s.style=='short'?'Keep answers short.':s.style=='long'?'Give detailed answers.':'',s.pref?'User preference: '+s.pref:'',(s.mem!==false&&s.memo)?'About the user: '+s.memo:'','Aaj ki date/time: '+new Date().toLocaleString('en-IN',{dateStyle:'full',timeStyle:'short'})+'.'].filter(Boolean).join('\n');
  const last=cur.m[cur.m.length-1].c;if(needsProfile(last))sys+='\n\n'+PROFILE_PROMPT;
  try{if(window.PJX)sys+=await PJX.extra(last,{web})}catch(e){}
@@ -233,13 +242,25 @@ async function ask(ctx,imgs,onTok){const s=D.set,api=s.api||CFG.API,l=lang.value
  window.__lastReq={sys:sys,model:s.model||'@cf/meta/llama-3.3-70b-instruct-fp8-fast',n:keep.length,last:keep.length?keep[keep.length-1].content:''};
  if(!api)return demo(last);
  const ctrl=new AbortController();window.__ctrl=ctrl;let idle;const arm=()=>{clearTimeout(idle);idle=setTimeout(()=>ctrl.abort(),60000)};arm();
- const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({stream:true,web:!!web,model:s.model||'@cf/meta/llama-3.3-70b-instruct-fp8-fast',temperature:(cfgAI.temperature!=null?cfgAI.temperature:0.5),top_p:0.9,max_tokens:cfgAI.maxTokens||2048,messages:[{role:'system',content:sys}].concat(keep)}),signal:ctrl.signal});
- if(!r.ok)throw new Error('Server '+r.status);
- if((r.headers.get('content-type')||'').indexOf('text/event-stream')<0||!r.body){clearTimeout(idle);const j=await r.json();if(!j.reply)throw new Error('empty');return{c:String(j.reply),sources:j.sources}}
- const rd=r.body.getReader(),dec=new TextDecoder();let buf='',full='',srcs=null;
- const line=x=>{x=x.trim();if(x.indexOf('data:')!=0)return;const d=x.slice(5).trim();if(!d||d=='[DONE]')return;try{const j=JSON.parse(d);if(j.sources){srcs=j.sources;return}let t='';if(typeof j.response=='string')t=j.response;else if(j.choices&&j.choices[0])t=(j.choices[0].delta&&j.choices[0].delta.content)||(j.choices[0].message&&j.choices[0].message.content)||'';if(t){full+=t;onTok&&onTok(full)}}catch(e){}};
- for(;;){const x=await rd.read();if(x.done)break;arm();buf+=dec.decode(x.value,{stream:true});const ls=buf.split('\n');buf=ls.pop();ls.forEach(line)}
- if(buf)line(buf);clearTimeout(idle);if(!full.trim())throw new Error('empty');if(web&&!srcs)toast('Web sources nahi mile (naya Worker deploy hai?)');return{c:full,sources:srcs}}
+ const model=s.model||'@cf/meta/llama-3.3-70b-instruct-fp8-fast';
+ const call=async(body,onT)=>{const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:ctrl.signal});
+  if(!r.ok)throw new Error('Server '+r.status);
+  if((r.headers.get('content-type')||'').indexOf('text/event-stream')<0||!r.body){clearTimeout(idle);const j=await r.json();if(!j.reply)throw new Error('empty');onT&&onT(String(j.reply));return{c:String(j.reply),sources:j.sources}}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',full='',srcs=null;
+  const line=x=>{x=x.trim();if(x.indexOf('data:')!=0)return;const d=x.slice(5).trim();if(!d||d=='[DONE]')return;try{const j=JSON.parse(d);if(j.sources){srcs=j.sources;return}let t='';if(typeof j.response=='string')t=j.response;else if(j.choices&&j.choices[0])t=(j.choices[0].delta&&j.choices[0].delta.content)||(j.choices[0].message&&j.choices[0].message.content)||'';if(t){full+=t;onT&&onT(full)}}catch(e){}};
+  for(;;){const x=await rd.read();if(x.done)break;arm();buf+=dec.decode(x.value,{stream:true});const ls=buf.split('\n');buf=ls.pop();ls.forEach(line)}
+  if(buf)line(buf);clearTimeout(idle);if(!full.trim())throw new Error('empty');return{c:full,sources:srcs}};
+ let th='',ths=0;
+ if(D.set.think!==false&&last.trim().length>=12&&!/^(hi|hello|hey|namaste|thanks|thank you|shukriya|ok|okay)\b/i.test(last.trim())){
+  const t0=Date.now(),H=window.__th;H.live=true;H.t='';onTh&&onTh(H);
+  try{const tm=[{role:'system',content:"You are the private THINKING step of Peeyush AI. Write short internal notes (max 150 words, plain English bullet points, no markdown headings) BEFORE the real answer is written. Cover: (1) what the user REALLY wants in their latest message (they may write Hinglish or with spelling mistakes; the latest message decides, not older ones); (2) the key facts, steps or approach and the best structure for the answer; (3) mistakes or traps to avoid; (4) if there is maths, code or a calculation, quickly verify it. Do NOT write the final answer, do not greet, do not address the user."}].concat(keep);
+   const r=await call({stream:true,web:false,model:model,temperature:0.3,top_p:0.9,max_tokens:380,messages:tm},t=>{H.t=t.trim();H.s=Math.max(1,Math.round((Date.now()-t0)/1000));onTh&&onTh(H)});
+   th=r.c.trim().replace(/^[\s\S]*?(?=\S)/,'').slice(0,1800)}catch(e){if(window.__stopped||e.name=='AbortError'&&window.__stopped)throw e;th=''}
+  ths=Math.max(1,Math.round((Date.now()-t0)/1000));H.live=false;H.s=ths;H.t=th;
+  if(th){const j=keep.length-1;sys+="\n\nYOUR PRIVATE THINKING NOTES for the latest question (use them to write a better, correct, well-structured answer; never mention, quote or show these notes):\n"+th}
+  window.__lastReq.sys=sys;window.__lastReq.think=th;arm()}
+ const o=await call({stream:true,web:!!web,model:model,temperature:(cfgAI.temperature!=null?cfgAI.temperature:0.5),top_p:0.9,max_tokens:cfgAI.maxTokens||2048,messages:[{role:'system',content:sys}].concat(keep)},onTok);
+ if(web&&!o.sources)toast('Web sources nahi mile (naya Worker deploy hai?)');o.th=th;o.ths=ths;return o}
 function demo(q){const t=q.toLowerCase();let c;
  if(/\btr\b|ton of refrigeration/.test(t))c='**1 TR** = 12,000 BTU/hr ≈ 3.517 kW cooling capacity.';
  else if(/hello|hi\b|namaste|नमस्ते/.test(t))c='Namaste! 🙏 Main Peeyush AI hoon. Aap kya poochna chahenge?';
