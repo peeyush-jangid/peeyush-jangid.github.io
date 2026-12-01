@@ -1,4 +1,4 @@
-/* ===== PJ Certification Test – Microsoft Excel =====
+/* ===== PJ Certification Test – Excel, MS Word, PowerPoint =====
    - 60 sawaal (Medium 20 + Advanced 20 + Pro 20), 60 minute ka timer, exam-style screen (pj-exam-mode.js)
    - 70% ya usse zyada aane par naam + marks wala certificate (PNG / PDF download) + QR "Verify Certificate"
    - "Verify Certificate" tool: QR scan karo ya code paste karo
@@ -335,11 +335,9 @@
     /* ----- course badge ----- */
     ctx.save(); ctx.beginPath(); ctx.moveTo(470, 545); ctx.lineTo(1070, 545); ctx.quadraticCurveTo(1108, 548, 1106, 585); ctx.quadraticCurveTo(1108, 622, 1070, 625); ctx.lineTo(470, 625); ctx.quadraticCurveTo(432, 622, 434, 585); ctx.quadraticCurveTo(432, 548, 470, 545); ctx.closePath();
     ctx.fillStyle = navy(434, 545, 1106, 625); ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = gold(434, 545, 1106, 625); ctx.stroke(); ctx.restore();
-    /* excel icon */
-    ctx.fillStyle = '#21a366'; rr(520, 557, 48, 48, 5); ctx.fill();
-    ctx.fillStyle = '#33c481'; ctx.fillRect(540, 563, 28, 11); ctx.fillStyle = '#107c41'; ctx.fillRect(540, 574, 28, 11); ctx.fillStyle = '#185c37'; ctx.fillRect(540, 585, 28, 11);
-    ctx.fillStyle = '#107c41'; rr(506, 553, 38, 52, 5); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = '800 29px ' + F_SANS; ctx.fillText('X', 525, 580);
+    /* subject badge */
+    ctx.fillStyle = d.color || '#107c41'; rr(514, 558, 52, 52, 9); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '800 30px ' + F_SANS; ctx.fillText(d.letter || 'X', 540, 585);
     ctx.fillStyle = gold(0, 560, 0, 612); ctx.fillRect(611, 563, 2.5, 44);
     ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; var cs = fitFont(d.course, '600', F_SANS, 420, 41, 24); ctx.font = '600 ' + cs + 'px ' + F_SANS; ctx.fillText(d.course, 646, 586); ctx.textAlign = 'center';
 
@@ -422,7 +420,7 @@
       var cv = document.createElement('canvas'); cv.width = 1536 * S; cv.height = 1024 * S;
       var pct = Math.round(rec.ok / rec.n * 1000) / 10;
       drawCert(cv.getContext('2d'), {
-        name: rec.name, course: rec.course || 'Microsoft Excel Test', pct: pct, grade: gradeOf(pct), ok: rec.ok, n: rec.n,
+        name: rec.name, course: subjectOf(rec.id).course, letter: subjectOf(rec.id).letter, color: subjectOf(rec.id).color, pct: pct, grade: gradeOf(pct), ok: rec.ok, n: rec.n,
         id: rec.id, date: rec.date, qr: qrMatrix(verifyURL(rec), 'M'), site: 'https://peeyush-jangid.github.io'
       }, S);
       return cv;
@@ -481,9 +479,14 @@
   /* =====================================================================
      Certification test tool
      ===================================================================== */
-  var KEY = 'cert-excel';
-  function pickQuestions() {
-    var bank = (window.PJ_CERT_BANKS || {}).excel;
+  var SUBJECTS = [
+    { bank: 'excel', code: 'EXCEL', id: 'excel-certification', name: 'Excel', course: 'Microsoft Excel Test', letter: 'X', color: '#107c41' },
+    { bank: 'word', code: 'WORD', id: 'word-certification', name: 'MS Word', course: 'Microsoft Word Test', letter: 'W', color: '#2155a8' },
+    { bank: 'ppt', code: 'PPT', id: 'ppt-certification', name: 'PowerPoint', course: 'Microsoft PowerPoint Test', letter: 'P', color: '#b7472a' }
+  ];
+  function subjectOf(id) { var code = String(id || '').split('-')[1]; return SUBJECTS.filter(function (x) { return x.code === code; })[0] || SUBJECTS[0]; }
+  function pickQuestions(S) {
+    var KEY = 'cert-' + S.bank, bank = (window.PJ_CERT_BANKS || {})[S.bank];
     if (!bank) return [];
     var seenKey = 'qs:' + KEY, seen = new Set(LS.get(seenKey, [])), out = [];
     LEVELS.forEach(function (lv) {
@@ -504,18 +507,20 @@
     return out;
   }
 
-  function newRec(name, ok, n) {
-    var now = new Date(), id = 'PW-EXCEL-' + ymd(now) + '-' + (h36(name + now.getTime() + Math.random()) + '0000').slice(0, 4);
-    return { id: id, name: name, ok: ok, n: n, course: 'Microsoft Excel Test', date: fmtDate(now), ts: now.getTime() };
+  function newRec(S, name, ok, n) {
+    var now = new Date(), id = 'PW-' + S.code + '-' + ymd(now) + '-' + (h36(name + now.getTime() + Math.random()) + '0000').slice(0, 4);
+    return { id: id, name: name, ok: ok, n: n, course: S.course, date: fmtDate(now), ts: now.getTime() };
   }
 
+  SUBJECTS.forEach(function (S) {
+  var KEY = 'cert-' + S.bank;
   TOOLS.push({
-    cat: 'office', id: 'excel-certification', ico: '🏆', name: 'Excel Certification Test',
+    cat: 'office', id: S.id, ico: '🏆', name: S.name + ' Certification Test',
     desc: '60 questions · Medium + Advanced + Pro · timer · score 70%+ and get a certificate with your name & marks',
     render: function (el) {
       var best = LS.get('scores', {})[KEY], certs = LS.get('certs', []);
       el.innerHTML =
-        '<div class="card"><h3 style="margin-top:0">🏆 Microsoft Excel Certification Test</h3>' +
+        '<div class="card"><h3 style="margin-top:0">🏆 ' + S.course.replace(' Test', '') + ' Certification Test</h3>' +
         '<ul style="margin:6px 0 14px;padding-left:20px;line-height:1.7">' +
         '<li><b>60 questions</b> – Part A Medium (20), Part B Advanced (20), Part C Pro (20)</li>' +
         '<li><b>' + MINUTES + ' minutes</b> timer – time khatam hote hi test apne aap submit ho jata hai</li>' +
@@ -546,18 +551,18 @@
         var name = cleanName(g(el, '#cxn').value);
         if (name.length < 3) { say('Pehle apna poora naam likho (certificate par yahi aayega)'); g(el, '#cxn').focus(); return; }
         if (!PJ.renderExam) { say('Exam screen load nahi hui – pj-exam-mode.js check karo'); return; }
-        var qs = pickQuestions();
-        if (qs.length < TOTAL_Q) { say('Question bank mein ' + qs.length + ' sawaal hi hain – pj-cert-excel-data.js check karo'); if (!qs.length) return; }
+        var qs = pickQuestions(S);
+        if (qs.length < TOTAL_Q) { say('Question bank mein ' + qs.length + ' sawaal hi hain – question bank file check karo'); if (!qs.length) return; }
         LS.set('certname', name);
         PJ.renderExam(host, qs, {
-          minutes: MINUTES, key: KEY, title: 'Microsoft Excel Certification Test',
+          minutes: MINUTES, key: KEY, title: S.course.replace(' Test', '') + ' Certification Test',
           sub: qs.length + ' Questions · ' + MINUTES + ' Minutes · Pass ' + PASS + '%', passPct: PASS,
           noRetry: true, again: start, againLabel: '🔄 New attempt',
           onResult: function (res, extra) {
             var b2 = LS.get('scores', {})[KEY], bn = g(el, '#cxbest');
             if (bn && b2) bn.innerHTML = 'Best: <b>' + b2.best + '%</b> · Last: ' + b2.last + '% · Attempts: ' + b2.attempts;
             if (res.passed) {
-              var rec = newRec(name, res.ok, res.n), all = LS.get('certs', []); all.unshift(rec); LS.set('certs', all.slice(0, 20));
+              var rec = newRec(S, name, res.ok, res.n), all = LS.get('certs', []); all.unshift(rec); LS.set('certs', all.slice(0, 20));
               extra.innerHTML = '<div class="px-pf ok" style="display:block">🎉 Congratulations ' + esc(name) + '! Aapne ' + res.ok + ' / ' + res.n + ' marks (' + res.pct + '%) laaye – ye raha aapka certificate.</div><div class="px-certhost"></div>';
               certBlock(g(extra, '.px-certhost'), rec); paintList();
             } else {
@@ -573,6 +578,7 @@
       loadFonts();
     }
   });
+  });
 
   /* =====================================================================
      Verify Certificate tool
@@ -586,7 +592,7 @@
     return { id: a[0], name: a[1], ok: +a[2], n: +a[3], chk: a[4] };
   }
   function checkRec(r) {
-    if (!r || !/^PW-EXCEL-\d{8}-[0-9A-Z]{4}$/.test(r.id) || !(r.n > 0) || !(r.ok >= 0) || r.ok > r.n) return false;
+    if (!r || !/^PW-(EXCEL|WORD|PPT)-\d{8}-[0-9A-Z]{4}$/.test(r.id) || !(r.n > 0) || !(r.ok >= 0) || r.ok > r.n) return false;
     return checksum(r.id, r.name, r.ok, r.n) === r.chk;
   }
 
@@ -605,7 +611,7 @@
         if (!checkRec(r)) { out.innerHTML = '<div class="pp-exp" style="background:#fde4e4;color:#a11;padding:10px 14px;border-radius:10px">❌ <b>Invalid certificate</b> – ye code match nahi karta.</div>'; return; }
         var pct = Math.round(r.ok / r.n * 1000) / 10, ds = r.id.split('-')[2];
         out.innerHTML = '<div style="background:#e6f7e9;border:1px solid #7fcf8c;color:#0a3d14;padding:14px 16px;border-radius:12px;line-height:1.8">✅ <b>Valid certificate</b><br>' +
-          'Name: <b>' + esc(r.name) + '</b><br>Course: <b>Microsoft Excel Test</b><br>Marks: <b>' + r.ok + ' / ' + r.n + ' (' + pct + '%)</b> · Grade: <b>' + gradeOf(pct) + '</b><br>' +
+          'Name: <b>' + esc(r.name) + '</b><br>Course: <b>' + esc(subjectOf(r.id).course) + '</b><br>Marks: <b>' + r.ok + ' / ' + r.n + ' (' + pct + '%)</b> · Grade: <b>' + gradeOf(pct) + '</b><br>' +
           'Issued: <b>' + parseInt(ds.slice(6), 10) + ' ' + MON[+ds.slice(4, 6) - 1] + ' ' + ds.slice(0, 4) + '</b><br>Certificate ID: <b>' + esc(r.id) + '</b></div>';
       }
       g(el, '#vgo').onclick = function () { run(g(el, '#vc').value); };

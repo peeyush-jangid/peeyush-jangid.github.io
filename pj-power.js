@@ -168,7 +168,7 @@
     const old = view.querySelector('.pjp-bar'); if (old) old.remove();
     if (rec) rec.stop();
     lastField = null; close(); drawMine();
-    if (!t) return;
+    if (!t || /certification/.test(id)) return; // test ke dauran koi madad nahi
     set('recent', [id, ...get('recent', []).filter(x => x !== id)].slice(0, 10));
     const fav = get('fav', []).includes(id), keep = get('keep', []).includes(id), safe = t.cat !== 'sec' && !SENSITIVE.test(id);
     const bar = document.createElement('div'); bar.className = 'pjp-bar noprint';
