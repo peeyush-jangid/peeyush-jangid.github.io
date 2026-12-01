@@ -190,6 +190,27 @@
     '.px-rv{border:1px solid #e3e5f3;border-left:6px solid #aaa;border-radius:12px;padding:14px 16px;margin:12px 0;line-height:1.6;background:#fff}',
     '.px-rv.ok{border-left-color:#15801f}.px-rv.no{border-left-color:#e21b1b}.px-rv.sk{border-left-color:#f59e0b}',
     '.px-ex{background:#f6f6ff;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:.92rem;color:#333}',
+    '.px-lbl{font-weight:700;color:#667;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem}',
+    '.px-pf{display:inline-block;font-weight:700;border-radius:10px;padding:8px 14px;margin:6px 0}',
+    '.px-pf.ok{background:#dff6e3;color:#0a5a1a}.px-pf.no{background:#fde4e4;color:#a11}',
+    '.px-parts{display:grid;gap:8px;margin:14px 0}',
+    '.px-parts div{position:relative;display:flex;justify-content:space-between;gap:10px;background:#f6f6ff;border-radius:10px;padding:10px 14px;font-weight:600;overflow:hidden}',
+    '.px-parts div>*{position:relative;z-index:1}',
+    '.px-parts i{position:absolute;z-index:0;top:0;bottom:0;left:0;background:#d6f1da}',
+    '.px-extra:empty{display:none}',
+    '.px-extra{margin:16px 0}',
+    '.px-ghost.on{background:#3a2fd0;color:#fff}',
+    '.px-rv[hidden]{display:none}',
+    '.px-rvh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}',
+    '.px-tag{background:#eceafd;color:#3a2fd0;border-radius:6px;padding:2px 8px;font-size:.78rem;font-weight:700}',
+    '.px-st{margin-left:auto;font-weight:700}',
+    '.px-rq{font-weight:600;margin:4px 0 10px;white-space:pre-wrap}',
+    '.px-ro{display:flex;align-items:center;gap:10px;border:1px solid #e3e5f3;border-radius:10px;padding:9px 12px;margin:6px 0;background:#fff}',
+    '.px-ro b{color:#667;min-width:26px}',
+    '.px-ro span{flex:1}',
+    '.px-ro em{font-style:normal;font-weight:700;font-size:.82rem;white-space:nowrap}',
+    '.px-ro.good{background:#e6f7e9;border-color:#7fcf8c}.px-ro.good em{color:#0a6a1f}',
+    '.px-ro.bad{background:#fdeaea;border-color:#ee9a9a}.px-ro.bad em{color:#b01212}',
     '@media (max-width:860px){',
     '.px-main{grid-template-columns:minmax(0,1fr)}',
     '.px-main.hide-side .px-side{display:block}',
@@ -204,6 +225,12 @@
   var st = document.createElement('style');
   st.textContent = css;
   document.head.appendChild(st);
+
+  /* test band karna (cert tool ka "back" button isse use karta hai) */
+  PJ.closeExam = function (h) {
+    if (cur && (!h || cur.host === h)) closeTest();
+    else if (h) { h.innerHTML = ''; pseudoOff(h); exitFS(); }
+  };
 
   /* ---------- Exam ---------- */
   PJ.renderExam = function (host, qs, o) {
@@ -226,7 +253,7 @@
       '<div class="px-root">' +
       '<div class="px-top">' +
       '<div class="px-zoom"><button type="button" class="px-ghost" data-act="zin">Zoom (+)</button><button type="button" class="px-ghost" data-act="zout">Zoom (-)</button></div>' +
-      '<div class="px-ttl"><b>' + esc(title) + '</b><span>Peeyush Tools Hub · Practice Test</span></div>' +
+      '<div class="px-ttl"><b>' + esc(title) + '</b><span>' + esc(o.sub || 'Peeyush Tools Hub · Practice Test') + '</span></div>' +
       '<div class="px-tm"><small class="px-tlbl">' + (c.left != null ? 'Time Left' : 'Time Spent') + '</small><div class="px-clock"><i class="px-h">00</i><em>:</em><i class="px-m">00</i><em>:</em><i class="px-s">00</i></div></div>' +
       '<button type="button" class="px-out px-pausebtn" data-act="pause">Pause</button>' +
       '<button type="button" class="px-out" data-act="exit">✕ Exit Full Screen</button>' +
@@ -284,6 +311,8 @@
 
     function paintBar() {
       q('.px-markbtn').textContent = c.mark[c.i] ? 'Unmark Review' : 'Mark For Review';
+      var pq = qs[c.i];
+      q('.px-part').textContent = 'Part ' + (pq.part || 'A') + (pq.partName ? ' · ' + pq.partName : '');
     }
 
     function paintSide() {
@@ -293,8 +322,14 @@
       var tabs = root.querySelectorAll('.px-tabs button');
       for (i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].dataset.v === c.view);
       if (c.view === 'pal') {
-        h += '<h3 class="px-sttl">Part - A : ' + esc(title) + '</h3><div class="px-grid">';
-        for (i = 0; i < n; i++) h += '<button type="button" class="px-pb ' + st(i) + (i === c.i ? ' cur' : '') + '" data-act="goto" data-i="' + i + '">' + p2(i + 1) + '</button>';
+        var lastP = null, multi = false;
+        for (i = 0; i < n; i++) if ((qs[i].part || 'A') !== (qs[0].part || 'A')) multi = true;
+        if (!multi) h += '<h3 class="px-sttl">Part - ' + esc(qs[0].part || 'A') + ' : ' + esc(title) + '</h3><div class="px-grid">';
+        for (i = 0; i < n; i++) {
+          var pp = qs[i].part || 'A';
+          if (multi && pp !== lastP) { if (lastP !== null) h += '</div>'; h += '<h3 class="px-sttl">Part - ' + esc(pp) + (qs[i].partName ? ' : ' + esc(qs[i].partName) : '') + '</h3><div class="px-grid">'; lastP = pp; }
+          h += '<button type="button" class="px-pb ' + st(i) + (i === c.i ? ' cur' : '') + '" data-act="goto" data-i="' + i + '">' + p2(i + 1) + '</button>';
+        }
         h += '</div><div class="px-an">Analysis</div>' +
           '<div class="px-ar"><span>Answered</span><i class="an">' + p2(cnt.an) + '</i></div>' +
           '<div class="px-ar"><span>Not Answered</span><i class="na">' + p2(cnt.na) + '</i></div>' +
@@ -381,45 +416,75 @@
     function finish() {
       if (c.finished) return;
       c.finished = true; clearInterval(c.tid);
-      var ok = 0, wr = 0, sk = 0, i, rows = [];
+      var ok = 0, wr = 0, sk = 0, i, rows = [], parts = {}, order = [];
       for (i = 0; i < n; i++) {
-        var a = c.ans[i], has = a != null && a !== '', r = isRight(qs[i], a);
+        var a = c.ans[i], has = a != null && a !== '', r = isRight(qs[i], a), pk = qs[i].part || 'A';
+        if (!parts[pk]) { parts[pk] = { k: pk, name: qs[i].partName || '', ok: 0, n: 0 }; order.push(pk); }
+        parts[pk].n++; if (r) parts[pk].ok++;
         if (!has) sk++; else if (r) ok++; else wr++;
         rows.push({ q: qs[i], a: a, has: has, r: r, i: i });
       }
-      var pct = Math.round(ok / n * 100);
-      if (o.key) saveScore(o.key, o.title, pct);
+      var pctN = ok / n * 100, pct = Math.round(pctN * 10) / 10;
+      var passed = o.passPct != null ? pctN >= o.passPct : null;
+      if (o.key) saveScore(o.key, o.title, Math.round(pctN));
 
-      function shown(qq, a) {
-        if (qq.t === 'mcq') return L[a] + ') ' + qq.o[a];
-        return a + (qq.u ? ' ' + qq.u : '');
-      }
       function correct(qq) {
         if (qq.t === 'mcq') return L[qq.a] + ') ' + qq.o[qq.a];
         return fmt(qq.a, qq.d == null ? 2 : qq.d) + (qq.u ? ' ' + qq.u : '');
       }
+      function review(x) {
+        var qq = x.q, cls = !x.has ? 'sk' : x.r ? 'ok' : 'no';
+        var h = '<div class="px-rv ' + cls + '" data-s="' + cls + '"><div class="px-rvh"><b>Q' + (x.i + 1) + '.</b>' +
+          (qq.part ? '<span class="px-tag">Part ' + esc(qq.part) + (qq.partName ? ' · ' + esc(qq.partName) : '') + '</span>' : '') +
+          '<span class="px-st">' + (!x.has ? '⚠️ Not answered' : x.r ? '✅ Correct' : '❌ Wrong') + '</span></div>' +
+          '<div class="px-rq">' + esc(qq.q) + '</div>';
+        if (qq.t === 'mcq') {
+          h += qq.o.map(function (t, j) {
+            var mine = x.has && x.a === j, good = j === qq.a;
+            var tag = good ? (mine ? '✓ Your answer · Correct' : '✓ Correct answer') : (mine ? '✗ Your answer' : '');
+            return '<div class="px-ro' + (good ? ' good' : mine ? ' bad' : '') + '"><b>' + L[j] + '.</b><span>' + esc(t) + '</span><em>' + tag + '</em></div>';
+          }).join('');
+        } else {
+          h += '<div class="px-ro' + (x.r ? ' good' : x.has ? ' bad' : '') + '"><b>You</b><span>' + (x.has ? esc(x.a + (qq.u ? ' ' + qq.u : '')) : '—') + '</span><em>' + (x.has ? (x.r ? '✓ Correct' : '✗ Wrong') : '') + '</em></div>' +
+            '<div class="px-ro good"><b>Ans</b><span>' + esc(correct(qq)) + '</span><em>✓ Correct answer</em></div>';
+        }
+        if (qq.e) h += '<div class="px-ex"><b>Explanation:</b> ' + esc(qq.e) + '</div>';
+        else h += '<div class="px-ex"><b>Correct answer:</b> ' + esc(correct(qq)) + '</div>';
+        return h + '</div>';
+      }
+
       var inFS = c.pseudo || fsEl() === host;
+      var badge = passed == null ? '' : passed
+        ? '<div class="px-pf ok">✅ PASSED – ' + o.passPct + '% ya usse zyada score</div>'
+        : '<div class="px-pf no">❌ Not passed – pass hone ke liye ' + o.passPct + '% (' + Math.ceil(o.passPct * n / 100) + '/' + n + ') chahiye</div>';
       host.innerHTML =
-        '<div class="px-root"><div class="px-top"><div class="px-ttl"><b>' + esc(title) + '</b><span>Test Result</span></div>' +
+        '<div class="px-root"><div class="px-top"><div class="px-ttl"><b>' + esc(title) + '</b><span>' + esc(o.sub || 'Test Result') + '</span></div>' +
         (inFS ? '<button type="button" class="px-out" data-act="closeres">✕ Exit Full Screen</button>' : '') + '</div>' +
-        '<div class="px-res"><div class="px-score">' + ok + ' / ' + n + ' <small>(' + pct + '%)</small></div>' +
-        '<div class="px-bar"><i style="width:' + pct + '%"></i></div><p>' + gradeMsg(pct) + '</p>' +
-        '<div class="px-sts"><div><b>' + ok + '</b>Correct</div><div><b>' + wr + '</b>Wrong</div><div><b>' + sk + '</b>Not answered</div><div><b>' + mmss(c.spent) + '</b>Time</div></div>' +
+        '<div class="px-res"><div class="px-lbl">Marks Obtained</div><div class="px-score">' + ok + ' / ' + n + ' <small>(' + pct + '%)</small></div>' + badge +
+        '<div class="px-bar"><i style="width:' + Math.min(100, pctN) + '%"></i></div><p>' + gradeMsg(pctN) + '</p>' +
+        '<div class="px-sts"><div><b>' + ok + '</b>Correct</div><div><b>' + wr + '</b>Wrong</div><div><b>' + sk + '</b>Not answered</div><div><b>' + mmss(c.spent) + '</b>Time taken</div></div>' +
+        (order.length > 1 ? '<div class="px-parts">' + order.map(function (k) {
+          var t = parts[k], pp = Math.round(t.ok / t.n * 100);
+          return '<div><span>Part ' + esc(k) + (t.name ? ' · ' + esc(t.name) : '') + '</span><b>' + t.ok + ' / ' + t.n + ' (' + pp + '%)</b><i style="width:' + pp + '%"></i></div>';
+        }).join('') + '</div>' : '') +
+        '<div class="px-extra"></div>' +
         '<div class="px-rbtn">' +
-        (o.again ? '<button type="button" class="px-btn" data-act="again">🔄 New test</button>' : '') +
-        '<button type="button" class="px-ghost" data-act="retry">Retry same questions</button></div>' +
-        '<h3>Review</h3>' +
-        rows.map(function (x) {
-          var cls = !x.has ? 'sk' : x.r ? 'ok' : 'no';
-          return '<div class="px-rv ' + cls + '"><b>Q' + (x.i + 1) + '.</b> ' + esc(x.q.q) +
-            '<div>' + (!x.has ? '⚠️ Not answered' : (x.r ? '✅ Correct' : '❌ Wrong') + ' – aapka jawab: <b>' + esc(shown(x.q, x.a)) + '</b>') + '</div>' +
-            (x.r ? '' : '<div>Sahi jawab: <b>' + esc(correct(x.q)) + '</b></div>') +
-            (x.q.e ? '<div class="px-ex">' + esc(x.q.e) + '</div>' : '') + '</div>';
-        }).join('') +
+        (o.again ? '<button type="button" class="px-btn" data-act="again">' + esc(o.againLabel || '🔄 New test') + '</button>' : '') +
+        (o.noRetry ? '' : '<button type="button" class="px-ghost" data-act="retry">Retry same questions</button>') + '</div>' +
+        '<h3>Answers &amp; Explanations</h3>' +
+        '<div class="px-rbtn"><button type="button" class="px-ghost on" data-f="all">All (' + n + ')</button><button type="button" class="px-ghost" data-f="no">Wrong (' + wr + ')</button><button type="button" class="px-ghost" data-f="sk">Not answered (' + sk + ')</button><button type="button" class="px-ghost" data-f="ok">Correct (' + ok + ')</button></div>' +
+        rows.map(review).join('') +
         '</div></div>';
       host.scrollTop = 0;
       var r2 = host.querySelector('.px-root');
       r2.addEventListener('click', function (e) {
+        var f = e.target.closest('[data-f]');
+        if (f) {
+          var bs = r2.querySelectorAll('[data-f]'), cs = r2.querySelectorAll('.px-rv'), j;
+          for (j = 0; j < bs.length; j++) bs[j].classList.toggle('on', bs[j] === f);
+          for (j = 0; j < cs.length; j++) cs[j].hidden = f.dataset.f !== 'all' && cs[j].dataset.s !== f.dataset.f;
+          return;
+        }
         var b = e.target.closest('[data-act]'); if (!b) return;
         var a = b.dataset.act;
         if (a === 'again' && o.again) o.again();
@@ -429,6 +494,14 @@
           if (fsEl() === host) exitFS(); else if (cur === c) cur = null;
         }
       });
+      if (o.onResult) {
+        try {
+          o.onResult({
+            ok: ok, wr: wr, sk: sk, n: n, pct: pct, passed: passed, spent: c.spent,
+            parts: order.map(function (k) { return parts[k]; })
+          }, r2.querySelector('.px-extra'));
+        } catch (e) { if (window.console) console.error(e); }
+      }
     }
 
     /* ---------- timer ---------- */
