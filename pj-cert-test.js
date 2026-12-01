@@ -480,9 +480,9 @@
      Certification test tool
      ===================================================================== */
   var SUBJECTS = [
-    { bank: 'excel', code: 'EXCEL', id: 'excel-certification', name: 'Excel', course: 'Microsoft Excel Test', letter: 'X', color: '#107c41' },
-    { bank: 'word', code: 'WORD', id: 'word-certification', name: 'MS Word', course: 'Microsoft Word Test', letter: 'W', color: '#2155a8' },
-    { bank: 'ppt', code: 'PPT', id: 'ppt-certification', name: 'PowerPoint', course: 'Microsoft PowerPoint Test', letter: 'P', color: '#b7472a' }
+    { bank: 'excel', code: 'EXCEL', id: 'excel-certification', host: 'excel-formulas', tab: '📚 Formulas & Practice', name: 'Excel', course: 'Microsoft Excel Test', letter: 'X', color: '#107c41' },
+    { bank: 'word', code: 'WORD', id: 'word-certification', host: 'word-commands', tab: '📚 Commands & Practice', name: 'MS Word', course: 'Microsoft Word Test', letter: 'W', color: '#2155a8' },
+    { bank: 'ppt', code: 'PPT', id: 'ppt-certification', host: 'ppt-commands', tab: '📚 Commands & Practice', name: 'PowerPoint', course: 'Microsoft PowerPoint Test', letter: 'P', color: '#b7472a' }
   ];
   function subjectOf(id) { var code = String(id || '').split('-')[1]; return SUBJECTS.filter(function (x) { return x.code === code; })[0] || SUBJECTS[0]; }
   function pickQuestions(S) {
@@ -512,12 +512,11 @@
     return { id: id, name: name, ok: ok, n: n, course: S.course, date: fmtDate(now), ts: now.getTime() };
   }
 
+  var wantTest = '';
   SUBJECTS.forEach(function (S) {
   var KEY = 'cert-' + S.bank;
-  TOOLS.push({
-    cat: 'office', id: S.id, ico: '🏆', name: S.name + ' Certification Test',
-    desc: '60 questions · Medium + Advanced + Pro · timer · score 70%+ and get a certificate with your name & marks',
-    render: function (el) {
+  /* alag tool nahi: pehle se bane Excel / Word / PowerPoint tool ke andar tab */
+  var renderTest = function (el) {
       var best = LS.get('scores', {})[KEY], certs = LS.get('certs', []);
       el.innerHTML =
         '<div class="card"><h3 style="margin-top:0">🏆 ' + S.course.replace(' Test', '') + ' Certification Test</h3>' +
@@ -576,9 +575,35 @@
       g(el, '#cxgo').onclick = start;
       g(el, '#cxn').addEventListener('keydown', function (e) { if (e.key === 'Enter') start(); });
       loadFonts();
+  };
+  var T = TOOLS.filter(function (t) { return t.id === S.host; })[0];
+  if (!T) return;
+  var original = T.render;
+  T.desc += ' · 🏆 60-question certificate test';
+  T.render = function (el) {
+    el.innerHTML = '<div class="row noprint" style="margin:0 0 14px">' +
+      '<button type="button" class="btn" data-tab="learn">' + S.tab + '</button>' +
+      '<button type="button" class="btn ghost" data-tab="test">🏆 Certification Test (60 Q)</button></div>' +
+      '<div data-pane="learn"></div><div data-pane="test" hidden></div>';
+    var learn = g(el, '[data-pane=learn]'), test = g(el, '[data-pane=test]'), tabs = el.querySelectorAll('[data-tab]'), built = false;
+    original(learn);
+    function show(name) {
+      if (name === 'test' && !built) { built = true; renderTest(test); }
+      learn.hidden = name !== 'learn'; test.hidden = name !== 'test';
+      Array.prototype.forEach.call(tabs, function (b) { b.className = b.getAttribute('data-tab') === name ? 'btn' : 'btn ghost'; });
     }
+    Array.prototype.forEach.call(tabs, function (b) { b.onclick = function () { show(b.getAttribute('data-tab')); }; });
+    if (wantTest === S.host) { wantTest = ''; show('test'); }
+  };
   });
-  });
+
+  /* purane links (#/word-certification waghera) naye tool ke test tab par le jayein */
+  function oldLink() {
+    var id = location.hash.replace(/^#\/?/, '');
+    SUBJECTS.forEach(function (S) { if (id === S.id) { wantTest = S.host; location.replace('#/' + S.host); } });
+  }
+  window.addEventListener('hashchange', oldLink);
+  oldLink();
 
   /* =====================================================================
      Verify Certificate tool
