@@ -1,5 +1,5 @@
 /* ===== PJ Certification Test – Excel, MS Word, PowerPoint =====
-   - 60 sawaal (Medium 20 + Advanced 20 + Pro 20), 60 minute ka timer, exam-style screen (pj-exam-mode.js)
+   - 60 sawaal (Medium 20 + Advanced 20 + Pro 20), 30 minute ka timer, exam-style screen (pj-exam-mode.js)
    - 70% ya usse zyada aane par naam + marks wala certificate (PNG / PDF download) + QR "Verify Certificate"
    - "Verify Certificate" tool: QR scan karo ya code paste karo
    Load order (pj-tools.html): pj-pro-core.js → pj-exam-mode.js → pj-cert-excel-data.js → pj-cert-test.js → pj-tools-app.js */
@@ -8,7 +8,7 @@
   if (typeof TOOLS === 'undefined') return;
   var PJ = window.PJ = window.PJ || {};
 
-  var PASS = 70, TOTAL_Q = 60, MINUTES = 60, PER_LEVEL = 20;
+  var PASS = 70, TOTAL_Q = 60, MINUTES = 30, PER_LEVEL = 20;
   var LEVELS = [['medium', 'A', 'Medium'], ['advanced', 'B', 'Advanced'], ['pro', 'C', 'Pro']];
   var SALT = 'pj-cert-v1';
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
