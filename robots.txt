@@ -1,4 +1,3 @@
 User-agent: *
 Allow: /
-
-Sitemap: https://peeyush-jangid.github.io/sitemap.xml
+Sitemap: https://peeyush-jangid.pages.dev/sitemap.xml
