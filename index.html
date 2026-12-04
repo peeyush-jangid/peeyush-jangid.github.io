@@ -209,6 +209,23 @@
 .svc-tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 .svc-tools-grid a{display:block;padding:12px 14px;border:1px solid #d7e3f2;border-radius:10px;background:#fff;color:#0b6cc0;font-weight:700;text-decoration:none}
 .svc-tools-grid a:hover{background:#eaf3fd;border-color:#0b6cc0}
+
+/* ===== Header menu fix: single line, no overlap ===== */
+@media(min-width:901px){
+  .site-header{gap:18px}
+  .brand-wrap{flex:none;margin-right:6px}
+  .brand, .brand span{white-space:nowrap}
+  .nav-links{flex-wrap:nowrap;align-items:center;gap:clamp(12px,1.5vw,26px);margin-left:auto}
+  .nav-links > a, .nav-links .nav-dd-btn, .nav-links .nav-auth, .nav-links .nav-auth *{white-space:nowrap}
+  .nav-links > a, .nav-links .nav-dd-btn{font-size:clamp(.85rem,1.05vw,1rem)}
+  .nav-links .nav-contact{padding-left:clamp(14px,1.6vw,26px);padding-right:clamp(14px,1.6vw,26px)}
+}
+@media(min-width:901px) and (max-width:1180px){
+  .brand span{font-size:1.05rem}
+  .site-header{padding-left:16px;padding-right:16px}
+}
+.nav-dd-btn{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.nav-dd-menu a.active{background:#eaf3fd;color:#0b6cc0}
 </style>
   <link rel="stylesheet" href="pj-theme.css">
   <link rel="stylesheet" href="pj-auth.css">
@@ -276,11 +293,9 @@
     <nav class="nav-links" aria-label="Main navigation">
       <a href="#home" class="active">Home</a>
       <div class="nav-dd"><button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">Our Services <span aria-hidden="true">▾</span></button><div class="nav-dd-menu"><a href="pj-tools.html">Tools</a></div></div>
-      <a href="#about">About Us</a>
+      <div class="nav-dd"><button type="button" class="nav-dd-btn" aria-expanded="false" aria-haspopup="true">About Us <span aria-hidden="true">▾</span></button><div class="nav-dd-menu"><a href="#about">About Me</a><a href="#how-to-use">How to Use</a><a href="#feedback">Feedback</a></div></div>
       <a href="#projects">Gallery</a>
       <a href="#work-files">Resources</a>
-      <a href="#how-to-use">How to Use</a>
-      <a href="#feedback">Feedback</a>
       <a href="career.html">Career</a>
       <a href="contact.html" class="nav-contact">Contact Us</a>
       <span class="nav-auth" data-pj-auth></span>
@@ -1734,12 +1749,15 @@
 </script>
 <script>
 (function(){
-  var dd=document.querySelector('.nav-dd');
-  if(dd){var b=dd.querySelector('.nav-dd-btn');
-    b.addEventListener('click',function(e){e.stopPropagation();var o=dd.classList.toggle('open');b.setAttribute('aria-expanded',o)});
-    document.addEventListener('click',function(e){if(!dd.contains(e.target)){dd.classList.remove('open');b.setAttribute('aria-expanded','false')}});
-    document.addEventListener('keydown',function(e){if(e.key==='Escape'){dd.classList.remove('open');b.setAttribute('aria-expanded','false')}});
-  }
+  var dds=document.querySelectorAll('.nav-dd');
+  function closeAll(except){dds.forEach(function(d){if(d!==except){d.classList.remove('open');d.querySelector('.nav-dd-btn').setAttribute('aria-expanded','false')}})}
+  dds.forEach(function(dd){
+    var b=dd.querySelector('.nav-dd-btn');
+    b.addEventListener('click',function(e){e.stopPropagation();closeAll(dd);var o=dd.classList.toggle('open');b.setAttribute('aria-expanded',o)});
+    dd.querySelectorAll('.nav-dd-menu a').forEach(function(a){a.addEventListener('click',function(){closeAll();var n=document.querySelector('.nav-links');if(n)n.classList.remove('open')})});
+  });
+  document.addEventListener('click',function(e){dds.forEach(function(d){if(!d.contains(e.target)){d.classList.remove('open');d.querySelector('.nav-dd-btn').setAttribute('aria-expanded','false')}})});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAll()});
   var g=document.querySelector('.sl-group');
   if(g){var sub=document.getElementById(g.dataset.sub);
     var t=function(e){e.stopPropagation();var h=sub.hidden;sub.hidden=!h;g.setAttribute('aria-expanded',h)};
