@@ -2052,7 +2052,7 @@ a.card.file{position:relative;padding-right:80px}
     h.unshift({url:url,title:title||'File',date:new Date().toLocaleString('en-IN')});
     writeAccountList(DOWNLOADS_KEY,h);
   }
-  function openPreview(url,title){
+  function openPreview(url,title,noLog){
     var abs=url;try{abs=new URL(url,location.href).href}catch(e){}
     var ext=(abs.split('?')[0].split('.').pop()||'').toLowerCase(),body=$('previewBody'),mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent),src='';
     $('previewTitle').textContent=title||'Preview';
@@ -2064,7 +2064,7 @@ a.card.file{position:relative;padding-right:80px}
       else if(['doc','docx','xls','xlsx','ppt','pptx'].indexOf(ext)>-1)src='https://view.officeapps.live.com/op/embed.aspx?src='+encodeURIComponent(abs);
       body.innerHTML=src?'<iframe title="'+esc(title||'Preview')+'" src="'+esc(src)+'" loading="eager"></iframe>':'<div class="nopv">Preview is not available for this file type.<br>Use Download to open it on your device.</div>';
     }
-    logHistory(url,title);
+    if(!noLog)logHistory(url,title);
     openAccountModal('filePreviewModal');
   }
   function accountProfile(){
@@ -2089,7 +2089,7 @@ a.card.file{position:relative;padding-right:80px}
     if(action){
       var kind=action.getAttribute('data-account-action');
       if(kind==='profile')accountProfile();
-      if(kind==='howto'){openAccountModal('accountHowtoModal');var hb=document.querySelector('#accountHowtoModal .ht-body');if(hb)hb.scrollTop=0}
+      if(kind==='howto'){closeAccountMenu();openPreview('how-to-use.pdf','How to use this app',true)}
       if(kind==='downloads'){renderAccountList('accountDownloadsList',DOWNLOADS_KEY,'Open or download a file from the Files section to see it here.');openAccountModal('accountDownloadsModal')}
       if(kind==='saved'){renderAccountList('accountSavedList',SAVED_KEY,'Tap the Save control on any file card to add it here.');openAccountModal('accountSavedModal')}
       if(kind==='rate'){resetAppRating();openAccountModal('accountRatingModal')}
