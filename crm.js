@@ -62,6 +62,7 @@ $('crm-root').innerHTML = `
  <div><label for="c-fz">Zone filter</label><select id="c-fz"><option value="">All zones</option><option>Hot</option><option>Warm</option><option>Cold</option></select></div>
  <div><label for="c-q">Search</label><input id="c-q" placeholder="Name ya mobile"></div>
 </div>
+<div id="c-wait" style="overflow:auto;max-height:300px;margin-top:12px"></div>
 <div id="c-list" style="overflow-x:auto;margin-top:12px"></div>
 </div>
 <div class="card"><h2>Date-wise report</h2>
@@ -86,8 +87,18 @@ function renderTop() {
     person(r), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, badge(r.stage),
     `<button type="button" class="btn" data-done="${r.id}">Done</button>`])) : '<p class="u-note">Koi follow-up pending nahi.</p>';
 }
+function waiting() {
+  if (stage === 'All') return void ($('c-wait').innerHTML = '');
+  const key = r => r.mobile.slice(-10), done = new Set(rows.filter(r => r.stage === stage).map(key)), people = new Map();
+  rows.forEach(r => { if (!done.has(key(r)) && (!people.has(key(r)) || r.stage === 'Info')) people.set(key(r), r); });
+  const q = $('c-q').value.trim().toLowerCase();
+  const list = [...people.values()].filter(r => (r.name + ' ' + r.mobile).toLowerCase().includes(q));
+  $('c-wait').innerHTML = list.length ? `<p class="u-note">${stage} me abhi add nahi hue contacts (${list.length})</p>` + table(['Date', 'Name', 'Mobile', 'Kahan se', 'Action'],
+    list.map(r => [nice(r.date), person(r), esc(r.mobile), badge(r.stage), `<button type="button" class="btn" data-add="${r.id}">${stage} me add karo</button>`])) : '';
+}
 function render() {
   renderTop();
+  waiting();
   $('c-tabs').innerHTML = ['All', ...STAGES].map(s => `<button type="button" class="btn" data-s="${s}" style="border-color:${HC[s] || 'var(--gold)'}!important;${s === stage ? `background:${HC[s] || 'var(--gold)'}!important;color:#08101f!important;font-weight:700` : ''}">${s} (${rows.filter(r => (s === 'All' || r.stage === s) && inRange(r)).length})</button>`).join('');
   const list = shown(); $('c-rbox').hidden = $('c-head').value !== 'Info';
   $('c-list').innerHTML = list.length ? table(['Sr.', 'Date', 'Name', 'Mobile', 'Headline', 'Zone', 'Response', 'Follow-up', 'Action'],
@@ -114,10 +125,11 @@ $('c-form').onsubmit = async e => {
   const key = m => m.slice(-10), old = rows.find(r => r.id === editId), prev = from;
   data.pnote = old?.pnote || rows.find(r => r.mobile.slice(-10) === mobile.slice(-10) && r.pnote)?.pnote || '';
   data.done = old?.follow === data.follow && !!old.done;
-  const dups = rows.filter(r => r.id !== editId && key(r.mobile) === key(mobile));
-  const expected = prev && key(prev.mobile) === key(mobile) && !dups.some(r => r.stage === head);
-  const unchanged = old && key(old.mobile) === key(mobile);
-  if (dups.length && !expected && !unchanged && !confirm(`Ye number pehle se hai:\n${dups.slice(0, 5).map(r => `${r.name}, ${r.stage}, ${dmy(r.date)}`).join('\n')}\n\nPhir bhi save karein?`)) return;
+  const low = t => t.trim().toLowerCase();
+  const same = r => key(r.mobile) === key(mobile) || low(r.name) === low(name);
+  const unchanged = old && old.stage === head && key(old.mobile) === key(mobile) && low(old.name) === low(name);
+  const dups = unchanged ? [] : rows.filter(r => r.id !== editId && r.stage === head && same(r));
+  if (dups.length && !confirm(`${head} me ye naam ya number pehle se hai:\n${dups.slice(0, 5).map(r => `${r.name}, ${r.mobile}, ${nice(r.date)}`).join('\n')}\n\nPhir bhi save karein?`)) return;
   $('c-save').disabled = true;
   try {
     if (editId) await F.updateDoc(F.doc(db, 'crmLeads', editId), data);
@@ -127,6 +139,16 @@ $('c-form').onsubmit = async e => {
   } catch (err) { say('Save nahi hua: ' + err.message, true); }
   $('c-save').disabled = false;
 };
+$('c-wait').onclick = e => {
+  const b = e.target.closest('[data-add]'); if (!b) return;
+  const r = rows.find(x => x.id === b.dataset.add), target = stage;
+  reset(); fill(r); from = r; $('c-head').value = target; render();
+  say(`Details bhar di hain, Save dabao.`); $('c-form').scrollIntoView();
+};
+$('c-mob').addEventListener('input', () => {
+  const m = $('c-mob').value.replace(/\D/g, ''); if (m.length < 10 || $('c-name').value) return;
+  const r = rows.find(x => x.mobile.slice(-10) === m.slice(-10)); if (r) fill(r);
+});
 $('c-list').onclick = async e => {
   const b = e.target.closest('[data-a]'); if (!b) return;
   const r = rows.find(x => x.id === b.dataset.id);
