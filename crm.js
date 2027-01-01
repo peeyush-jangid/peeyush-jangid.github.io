@@ -6,12 +6,16 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0,10); };
 const dmy = s => s.split('-').reverse().join('-');
 const say = (m, bad) => { $('c-msg').textContent = m; $('c-msg').style.color = bad ? 'var(--redtxt)' : 'var(--greentxt)'; };
-let rows = [], stage = 'Info', editId = '', F, db, stop;
+let rows = [], stage = 'Info', editId = '', from = null, F, db, stop;
 
 $('crm-root').innerHTML = `
-<div class="ph"><div><h2>Calls CRM</h2><p>Stage chuno, entry dalo, date ke hisaab se dekho.</p></div><button id="c-csv" type="button" class="btn">Download CSV</button></div>
+<div class="ph"><div><h2>Calls CRM</h2><p>Stage chuno, entry dalo, date ke hisaab se dekho.</p></div><button id="c-xl" type="button" class="btn">Excel export (all records)</button></div>
 <p id="c-lock" class="u-note">Pehle <a href="#users">Registered users</a> section me owner account se sign in karo.</p>
 <div id="c-app" hidden>
+<div id="c-dash" class="stats"></div>
+<div id="c-split" style="overflow-x:auto;margin-bottom:16px"></div>
+<h2 style="margin:0 0 10px!important">Pending follow-ups</h2>
+<div id="c-fups" style="overflow:auto;max-height:260px;margin-bottom:18px"></div>
 <div id="c-tabs" class="row-btns" style="margin:0 0 14px"></div>
 <form id="c-form" class="g2">
  <div><label for="c-date">Date</label><input id="c-date" type="date" required></div>
@@ -19,6 +23,7 @@ $('crm-root').innerHTML = `
  <div><label for="c-mob">Mobile number</label><input id="c-mob" type="tel" required maxlength="16"></div>
  <div><label for="c-zone">Zone</label><select id="c-zone"><option>Hot</option><option>Warm</option><option>Cold</option></select></div>
  <div id="c-rbox"><label for="c-resp">Response</label><select id="c-resp"><option>A</option><option>B</option><option>C</option></select></div>
+ <div><label for="c-fu">Next follow-up date (optional)</label><input id="c-fu" type="date"></div>
  <div class="full row-btns" style="margin:0"><button class="admin-button" id="c-save">Save entry</button><button type="button" class="btn" id="c-cancel">Clear</button><span id="c-msg" role="status"></span></div>
 </form>
 <h2 style="margin:20px 0 10px!important">Entries</h2>
@@ -37,31 +42,52 @@ const shown = () => { const q = $('c-q').value.trim().toLowerCase(), z = $('c-fz
   return rows.filter(r => r.stage === stage && inRange(r) && (!z || r.zone === z) && (r.name + ' ' + r.mobile).toLowerCase().includes(q)); };
 const table = (head, body) => `<table style="width:100%;border-collapse:collapse;font-size:.88rem;white-space:nowrap"><tr>${head.map(h => `<th style="text-align:left;padding:8px;border-bottom:1px solid var(--gline)">${h}</th>`).join('')}</tr>${body.map(c => `<tr>${c.map(v => `<td style="padding:8px;border-bottom:1px solid var(--line)">${v}</td>`).join('')}</tr>`).join('')}</table>`;
 
+function renderTop() {
+  const all = rows.filter(inRange), count = (k, v) => all.filter(r => r[k] === v).length;
+  $('c-dash').innerHTML = [['Total', all.length], ...Object.keys(COLOR).map(z => [z, count('zone', z)])]
+    .map(([n, v]) => `<div class="stat"><small style="color:${COLOR[n] || ''}">${n}</small><b>${v}</b></div>`).join('');
+  $('c-split').innerHTML = table(['Headline', 'Hot', 'Warm', 'Cold', 'Total'], STAGES.map(s => { const a = all.filter(r => r.stage === s);
+    return [s, ...Object.keys(COLOR).map(z => a.filter(r => r.zone === z).length), a.length]; }));
+  const due = rows.filter(r => r.follow && !r.done).sort((a, b) => a.follow.localeCompare(b.follow)), now = today();
+  $('c-fups').innerHTML = due.length ? table(['Follow-up', 'Status', 'Name', 'Mobile', 'Headline', 'Action'], due.map(r => [dmy(r.follow),
+    r.follow < now ? '<b style="color:var(--redtxt)">Overdue</b>' : r.follow === now ? '<b style="color:var(--gt)">Aaj</b>' : 'Aane wala',
+    esc(r.name), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, esc(r.stage),
+    `<button type="button" class="btn" data-done="${r.id}">Done</button>`])) : '<p class="u-note">Koi follow-up pending nahi.</p>';
+}
 function render() {
+  renderTop();
   $('c-tabs').innerHTML = STAGES.map(s => `<button type="button" class="btn ${s === stage ? 'gold' : ''}" data-s="${s}">${s} (${rows.filter(r => r.stage === s && inRange(r)).length})</button>`).join('');
   const info = stage === 'Info', list = shown(); $('c-rbox').hidden = !info;
-  $('c-list').innerHTML = list.length ? table(['Sr no', 'Date', 'Name', 'Mobile', 'Zone', ...(info ? ['Response'] : []), 'Action'],
-    list.map((r, i) => [i + 1, dmy(r.date), esc(r.name), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, `<b style="color:${COLOR[r.zone]}">${esc(r.zone)}</b>`, ...(info ? [esc(r.response)] : []),
+  $('c-list').innerHTML = list.length ? table(['Sr no', 'Date', 'Name', 'Mobile', 'Zone', ...(info ? ['Response'] : []), 'Follow-up', 'Action'],
+    list.map((r, i) => [i + 1, dmy(r.date), esc(r.name), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, `<b style="color:${COLOR[r.zone]}">${esc(r.zone)}</b>`, ...(info ? [esc(r.response)] : []), r.follow ? dmy(r.follow) + (r.done ? ' (done)' : '') : '-',
       ['next','edit','del'].filter(a => a !== 'next' || stage !== STAGES.at(-1)).map(a => `<button type="button" class="btn" data-a="${a}" data-id="${r.id}">${{next:'Next stage',edit:'Edit',del:'Delete'}[a]}</button>`).join(' ')])) : '<p class="u-note">Is stage me koi entry nahi. Upar form se add karo.</p>';
   const dates = [...new Set(rows.filter(inRange).map(r => r.date))].sort().reverse();
   $('c-report').innerHTML = table(['Date', ...STAGES, 'Total'], dates.map(d => { const day = rows.filter(r => r.date === d);
     return [dmy(d), ...STAGES.map(s => day.filter(r => r.stage === s).length), day.length]; }));
 }
-function reset() { editId = ''; $('c-form').reset(); $('c-date').value = today(); $('c-save').textContent = 'Save entry'; }
+function reset() { editId = ''; from = null; $('c-form').reset(); $('c-date').value = today(); $('c-save').textContent = 'Save entry'; }
 function fill(r) { $('c-name').value = r.name; $('c-mob').value = r.mobile; $('c-zone').value = r.zone; if (r.response) $('c-resp').value = r.response; }
 
 $('c-tabs').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { stage = b.dataset.s; reset(); say(''); render(); } };
 ['c-from','c-to','c-fz','c-q'].forEach(id => $(id).addEventListener('input', render));
+$('c-fups').onclick = e => { const b = e.target.closest('[data-done]'); if (b) F.updateDoc(F.doc(db, 'crmLeads', b.dataset.done), { done: true }).catch(err => say(err.message, true)); };
 $('c-cancel').onclick = () => { reset(); say(''); };
 $('c-form').onsubmit = async e => {
   e.preventDefault();
   const mobile = $('c-mob').value.replace(/[\s-]/g, ''), name = $('c-name').value.trim();
   if (!name || !/^\+?\d{10,15}$/.test(mobile)) return say('Naam aur sahi mobile number (10 digit) dalo.', true);
-  const data = { stage, date: $('c-date').value, name, mobile, zone: $('c-zone').value, response: stage === 'Info' ? $('c-resp').value : '' };
+  const data = { stage, date: $('c-date').value, name, mobile, zone: $('c-zone').value, response: stage === 'Info' ? $('c-resp').value : '', follow: $('c-fu').value };
+  const key = m => m.slice(-10), old = rows.find(r => r.id === editId), prev = from;
+  data.done = old?.follow === data.follow && !!old.done;
+  const dups = rows.filter(r => r.id !== editId && key(r.mobile) === key(mobile));
+  const expected = prev && key(prev.mobile) === key(mobile) && !dups.some(r => r.stage === stage);
+  const unchanged = old && key(old.mobile) === key(mobile);
+  if (dups.length && !expected && !unchanged && !confirm(`Ye number pehle se hai:\n${dups.slice(0, 5).map(r => `${r.name}, ${r.stage}, ${dmy(r.date)}`).join('\n')}\n\nPhir bhi save karein?`)) return;
   $('c-save').disabled = true;
   try {
     if (editId) await F.updateDoc(F.doc(db, 'crmLeads', editId), data);
     else await F.addDoc(F.collection(db, 'crmLeads'), { ...data, created: Date.now() });
+    if (prev && key(prev.mobile) === key(mobile) && prev.follow) await F.updateDoc(F.doc(db, 'crmLeads', prev.id), { done: true });
     reset(); say('Saved.');
   } catch (err) { say('Save nahi hua: ' + err.message, true); }
   $('c-save').disabled = false;
@@ -76,15 +102,23 @@ $('c-list').onclick = async e => {
   const next = b.dataset.a === 'next';
   if (next) stage = STAGES[STAGES.indexOf(stage) + 1];
   reset(); fill(r);
+  if (next) from = r; else $('c-fu').value = r.follow || '';
   if (!next) { editId = r.id; $('c-date').value = r.date; $('c-save').textContent = 'Update entry'; }
   say(next ? `${stage} ke liye details bhar di hain, Save dabao.` : ''); render(); $('c-form').scrollIntoView();
 };
-$('c-csv').onclick = () => {
-  const safe = v => `"${String(v ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
-  const out = [['Stage','Sr no','Date','Name','Mobile','Zone','Response'], ...shown().map((r, i) => [r.stage, i + 1, dmy(r.date), r.name, r.mobile, r.zone, r.response])];
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + out.map(x => x.map(safe).join(',')).join('\n')], { type: 'text/csv' }));
-  a.download = `crm-${stage.replace(/ /g, '-')}-${today()}.csv`; a.click();
+$('c-xl').onclick = () => {
+  if (!rows.length) return say('Export ke liye koi record nahi hai.', true);
+  const save = () => {
+    const X = window.XLSX, book = X.utils.book_new();
+    const data = rows.map((r, i) => ({ 'Sr no': i + 1, Date: dmy(r.date), Headline: r.stage, Name: r.name, Mobile: r.mobile, Zone: r.zone, Response: r.response, 'Follow-up': r.follow ? dmy(r.follow) : '', Done: r.done ? 'Yes' : '' }));
+    X.utils.book_append_sheet(book, X.utils.json_to_sheet(data), 'CRM');
+    X.writeFile(book, `crm-${today()}.xlsx`);
+  };
+  if (window.XLSX) return save();
+  const js = document.createElement('script');
+  js.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';
+  js.onload = save; js.onerror = () => say('Excel library load nahi hui, internet check karo.', true);
+  document.head.appendChild(js);
 };
 
 reset();
