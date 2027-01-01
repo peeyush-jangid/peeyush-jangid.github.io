@@ -5,8 +5,9 @@ const COLOR = { Hot:'#e5604f', Warm:'#d99a2b', Cold:'#4a90d9' };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0,10); };
 const dmy = s => s.split('-').reverse().join('-');
+const nice = s => new Date(s + 'T00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 const say = (m, bad) => { $('c-msg').textContent = m; $('c-msg').style.color = bad ? 'var(--redtxt)' : 'var(--greentxt)'; };
-let rows = [], stage = 'Info', editId = '', from = null, F, db, stop;
+let rows = [], stage = 'All', editId = '', from = null, F, db, stop;
 
 $('crm-root').innerHTML = `
 <div class="ph"><div><h2>Calls CRM</h2><p>Stage chuno, entry dalo, date ke hisaab se dekho.</p></div><button id="c-xl" type="button" class="btn">Excel export (all records)</button></div>
@@ -16,8 +17,10 @@ $('crm-root').innerHTML = `
 <div id="c-split" style="overflow-x:auto;margin-bottom:16px"></div>
 <h2 style="margin:0 0 10px!important">Pending follow-ups</h2>
 <div id="c-fups" style="overflow:auto;max-height:260px;margin-bottom:18px"></div>
+<h2 style="margin:0 0 10px!important">Activity Categories</h2>
 <div id="c-tabs" class="row-btns" style="margin:0 0 14px"></div>
 <form id="c-form" class="g2">
+ <div class="full"><label for="c-head">Headline (activity)</label><select id="c-head">${STAGES.map(s => `<option>${s}</option>`).join('')}</select></div>
  <div><label for="c-date">Date</label><input id="c-date" type="date" required></div>
  <div><label for="c-name">Name</label><input id="c-name" required maxlength="80"></div>
  <div><label for="c-mob">Mobile number</label><input id="c-mob" type="tel" required maxlength="16"></div>
@@ -39,7 +42,7 @@ $('crm-root').innerHTML = `
 
 const inRange = r => (!$('c-from').value || r.date >= $('c-from').value) && (!$('c-to').value || r.date <= $('c-to').value);
 const shown = () => { const q = $('c-q').value.trim().toLowerCase(), z = $('c-fz').value;
-  return rows.filter(r => r.stage === stage && inRange(r) && (!z || r.zone === z) && (r.name + ' ' + r.mobile).toLowerCase().includes(q)); };
+  return rows.filter(r => (stage === 'All' || r.stage === stage) && inRange(r) && (!z || r.zone === z) && (r.name + ' ' + r.mobile).toLowerCase().includes(q)); };
 const table = (head, body) => `<table style="width:100%;border-collapse:collapse;font-size:.88rem;white-space:nowrap"><tr>${head.map(h => `<th style="text-align:left;padding:8px;border-bottom:1px solid var(--gline)">${h}</th>`).join('')}</tr>${body.map(c => `<tr>${c.map(v => `<td style="padding:8px;border-bottom:1px solid var(--line)">${v}</td>`).join('')}</tr>`).join('')}</table>`;
 
 function renderTop() {
@@ -56,31 +59,33 @@ function renderTop() {
 }
 function render() {
   renderTop();
-  $('c-tabs').innerHTML = STAGES.map(s => `<button type="button" class="btn ${s === stage ? 'gold' : ''}" data-s="${s}">${s} (${rows.filter(r => r.stage === s && inRange(r)).length})</button>`).join('');
-  const info = stage === 'Info', list = shown(); $('c-rbox').hidden = !info;
-  $('c-list').innerHTML = list.length ? table(['Sr no', 'Date', 'Name', 'Mobile', 'Zone', ...(info ? ['Response'] : []), 'Follow-up', 'Action'],
-    list.map((r, i) => [i + 1, dmy(r.date), esc(r.name), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, `<b style="color:${COLOR[r.zone]}">${esc(r.zone)}</b>`, ...(info ? [esc(r.response)] : []), r.follow ? dmy(r.follow) + (r.done ? ' (done)' : '') : '-',
-      ['next','edit','del'].filter(a => a !== 'next' || stage !== STAGES.at(-1)).map(a => `<button type="button" class="btn" data-a="${a}" data-id="${r.id}">${{next:'Next stage',edit:'Edit',del:'Delete'}[a]}</button>`).join(' ')])) : '<p class="u-note">Is stage me koi entry nahi. Upar form se add karo.</p>';
+  $('c-tabs').innerHTML = ['All', ...STAGES].map(s => `<button type="button" class="btn ${s === stage ? 'gold' : ''}" data-s="${s}">${s} (${rows.filter(r => (s === 'All' || r.stage === s) && inRange(r)).length})</button>`).join('');
+  const list = shown(); $('c-rbox').hidden = $('c-head').value !== 'Info';
+  $('c-list').innerHTML = list.length ? table(['Sr.', 'Date', 'Name', 'Mobile', 'Headline', 'Zone', 'Response', 'Follow-up', 'Action'],
+    list.map((r, i) => [String(i + 1).padStart(3, '0'), nice(r.date), esc(r.name), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, esc(r.stage), `<b style="color:${COLOR[r.zone]}">${esc(r.zone)}</b>`, r.stage === 'Info' ? esc(r.response) : '—', r.follow ? dmy(r.follow) + (r.done ? ' (done)' : '') : '-',
+      ['next','edit','del'].filter(a => a !== 'next' || r.stage !== STAGES.at(-1)).map(a => `<button type="button" class="btn" data-a="${a}" data-id="${r.id}">${{next:'Next stage',edit:'Edit',del:'Delete'}[a]}</button>`).join(' ')])) : '<p class="u-note">Koi entry nahi. Upar form se add karo.</p>';
   const dates = [...new Set(rows.filter(inRange).map(r => r.date))].sort().reverse();
   $('c-report').innerHTML = table(['Date', ...STAGES, 'Total'], dates.map(d => { const day = rows.filter(r => r.date === d);
     return [dmy(d), ...STAGES.map(s => day.filter(r => r.stage === s).length), day.length]; }));
 }
-function reset() { editId = ''; from = null; $('c-form').reset(); $('c-date').value = today(); $('c-save').textContent = 'Save entry'; }
+function reset() { editId = ''; from = null; $('c-form').reset(); $('c-date').value = today(); $('c-head').value = stage === 'All' ? 'Info' : stage; $('c-save').textContent = 'Save entry'; }
 function fill(r) { $('c-name').value = r.name; $('c-mob').value = r.mobile; $('c-zone').value = r.zone; if (r.response) $('c-resp').value = r.response; }
 
 $('c-tabs').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { stage = b.dataset.s; reset(); say(''); render(); } };
 ['c-from','c-to','c-fz','c-q'].forEach(id => $(id).addEventListener('input', render));
 $('c-fups').onclick = e => { const b = e.target.closest('[data-done]'); if (b) F.updateDoc(F.doc(db, 'crmLeads', b.dataset.done), { done: true }).catch(err => say(err.message, true)); };
+$('c-head').onchange = render;
 $('c-cancel').onclick = () => { reset(); say(''); };
 $('c-form').onsubmit = async e => {
   e.preventDefault();
   const mobile = $('c-mob').value.replace(/[\s-]/g, ''), name = $('c-name').value.trim();
   if (!name || !/^\+?\d{10,15}$/.test(mobile)) return say('Naam aur sahi mobile number (10 digit) dalo.', true);
-  const data = { stage, date: $('c-date').value, name, mobile, zone: $('c-zone').value, response: stage === 'Info' ? $('c-resp').value : '', follow: $('c-fu').value };
+  const head = $('c-head').value;
+  const data = { stage: head, date: $('c-date').value, name, mobile, zone: $('c-zone').value, response: head === 'Info' ? $('c-resp').value : '', follow: $('c-fu').value };
   const key = m => m.slice(-10), old = rows.find(r => r.id === editId), prev = from;
   data.done = old?.follow === data.follow && !!old.done;
   const dups = rows.filter(r => r.id !== editId && key(r.mobile) === key(mobile));
-  const expected = prev && key(prev.mobile) === key(mobile) && !dups.some(r => r.stage === stage);
+  const expected = prev && key(prev.mobile) === key(mobile) && !dups.some(r => r.stage === head);
   const unchanged = old && key(old.mobile) === key(mobile);
   if (dups.length && !expected && !unchanged && !confirm(`Ye number pehle se hai:\n${dups.slice(0, 5).map(r => `${r.name}, ${r.stage}, ${dmy(r.date)}`).join('\n')}\n\nPhir bhi save karein?`)) return;
   $('c-save').disabled = true;
@@ -100,11 +105,12 @@ $('c-list').onclick = async e => {
     return;
   }
   const next = b.dataset.a === 'next';
-  if (next) stage = STAGES[STAGES.indexOf(stage) + 1];
-  reset(); fill(r);
+  const target = next ? STAGES[STAGES.indexOf(r.stage) + 1] : r.stage;
+  if (stage !== 'All') stage = target;
+  reset(); fill(r); $('c-head').value = target;
   if (next) from = r; else $('c-fu').value = r.follow || '';
   if (!next) { editId = r.id; $('c-date').value = r.date; $('c-save').textContent = 'Update entry'; }
-  say(next ? `${stage} ke liye details bhar di hain, Save dabao.` : ''); render(); $('c-form').scrollIntoView();
+  say(next ? `${target} ke liye details bhar di hain, Save dabao.` : ''); render(); $('c-form').scrollIntoView();
 };
 $('c-xl').onclick = () => {
   if (!rows.length) return say('Export ke liye koi record nahi hai.', true);
@@ -129,6 +135,7 @@ F = Fs; db = Fs.getFirestore(app);
 Au.onAuthStateChanged(Au.getAuth(app), user => {
   $('c-lock').hidden = !!user; $('c-app').hidden = !user;
   stop?.(); stop = null; rows = [];
+  if (user) render();
   if (user) stop = Fs.onSnapshot(Fs.collection(db, 'crmLeads'), snap => {
     rows = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created);
     render();
