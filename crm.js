@@ -2,6 +2,8 @@
 const $ = id => document.getElementById(id);
 const STAGES = ['Info','Invite','Shortlist Call','Catch Up','Plan on Table','Plan on Zoom','New Number','Closing Call'];
 const COLOR = { Hot:'#e5604f', Warm:'#d99a2b', Cold:'#4a90d9' };
+const HC = Object.fromEntries(STAGES.map((s, i) => [s, ['#3b82f6','#9b5cf6','#06b6d4','#22b465','#f97316','#6366f1','#8b95a7','#d4a72c'][i]]));
+const badge = s => `<span class="chip" style="--c:${HC[s]}">${esc(s)}</span>`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0,10); };
 const dmy = s => s.split('-').reverse().join('-');
@@ -28,15 +30,20 @@ $('crm-root').innerHTML = `
 #crm-root th{color:var(--muted);font-weight:600;background:var(--card2)}
 #crm-root tr:hover td{background:var(--hover)}
 #crm-root td .btn{padding:5px 10px!important;font-size:.78rem!important}
-#crm-root .chip{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:600;font-size:.78rem;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
-@container (max-width:760px){#crm-root .duo{grid-template-columns:1fr}#crm-root .kpis{grid-template-columns:1fr 1fr}}
+#crm-root .chip,#c-prof .chip{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:600;font-size:.78rem;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+#crm-root .tracks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#crm-root .track{display:block;text-align:left;font:inherit;cursor:pointer;color:var(--text);padding:12px;border-radius:12px;border:1px solid var(--line);border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 12%,transparent)}
+#crm-root .track.on{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
+#crm-root .track b{display:block;font-size:1.7rem;color:var(--c)}
+#crm-root .track small{display:block;color:var(--muted);font-size:.74rem;margin-top:2px}
+@container (max-width:760px){#crm-root .tracks{grid-template-columns:1fr 1fr}#crm-root .duo{grid-template-columns:1fr}#crm-root .kpis{grid-template-columns:1fr 1fr}}
 </style>
 <div class="ph"><div><h2>Calls CRM</h2><p>Stage chuno, entry dalo, date ke hisaab se dekho.</p></div><button id="c-xl" type="button" class="btn">Excel export (all records)</button></div>
 <p id="c-lock" class="u-note">Pehle <a href="#users">Registered users</a> section me owner account se sign in karo.</p>
 <div id="c-app" hidden>
 <div id="c-dash" class="kpis"></div>
-<div class="duo"><div class="card"><h2>Activity pipeline</h2><div id="c-split"></div></div>
-<div class="card"><h2>Pending follow-ups</h2><div id="c-fups" style="overflow:auto;max-height:280px"></div></div></div>
+<div class="card"><h2>Headline tracking</h2><div id="c-split" class="tracks"></div></div>
+<div class="card"><h2>Pending follow-ups</h2><div id="c-fups" style="overflow:auto;max-height:280px"></div></div>
 <h2 style="margin:0 0 10px!important">Activity Categories</h2>
 <div id="c-tabs" class="row-btns" style="margin:0 0 14px"></div>
 <div class="card"><h2>New entry</h2><form id="c-form" class="g2">
@@ -70,22 +77,21 @@ function renderTop() {
   const all = rows.filter(inRange), count = (k, v) => all.filter(r => r[k] === v).length;
   $('c-dash').innerHTML = [['Total entries', all.length, 'var(--gold)'], ...Object.keys(COLOR).map(z => [z + ' leads', count('zone', z), COLOR[z]])]
     .map(([n, v, c]) => `<div class="kpi" style="--c:${c}"><small>${n}</small><b>${v}</b></div>`).join('');
-  const max = Math.max(1, ...STAGES.map(s => count('stage', s)));
   $('c-split').innerHTML = STAGES.map(s => { const a = all.filter(r => r.stage === s);
-    const parts = Object.keys(COLOR).map(z => [z, a.filter(r => r.zone === z).length]);
-    return `<button type="button" class="pipe" data-s="${s}" title="${parts.map(p => p.join(': ')).join(', ')}"><span>${s}</span><span class="bar">${parts.map(([z, n]) => `<i style="width:${n / max * 100}%;background:${COLOR[z]}"></i>`).join('')}</span><b>${a.length}</b></button>`; }).join('');
+    const zones = Object.keys(COLOR).map(z => `<span style="color:${COLOR[z]}">${z} ${a.filter(r => r.zone === z).length}</span>`).join(' ');
+    return `<button type="button" class="track ${s === stage ? 'on' : ''}" data-s="${s}" style="--c:${HC[s]}"><span>${s}</span><b>${a.length}</b><small>Aaj: ${rows.filter(r => r.stage === s && r.date === today()).length}, Follow-up pending: ${rows.filter(r => r.stage === s && r.follow && !r.done).length}</small><small>${zones}</small></button>`; }).join('');
   const due = rows.filter(r => r.follow && !r.done).sort((a, b) => a.follow.localeCompare(b.follow)), now = today();
   $('c-fups').innerHTML = due.length ? table(['Follow-up', 'Status', 'Name', 'Mobile', 'Headline', 'Action'], due.map(r => [dmy(r.follow),
     r.follow < now ? '<b style="color:var(--redtxt)">Overdue</b>' : r.follow === now ? '<b style="color:var(--gt)">Aaj</b>' : 'Aane wala',
-    person(r), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, esc(r.stage),
+    person(r), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, badge(r.stage),
     `<button type="button" class="btn" data-done="${r.id}">Done</button>`])) : '<p class="u-note">Koi follow-up pending nahi.</p>';
 }
 function render() {
   renderTop();
-  $('c-tabs').innerHTML = ['All', ...STAGES].map(s => `<button type="button" class="btn ${s === stage ? 'gold' : ''}" data-s="${s}">${s} (${rows.filter(r => (s === 'All' || r.stage === s) && inRange(r)).length})</button>`).join('');
+  $('c-tabs').innerHTML = ['All', ...STAGES].map(s => `<button type="button" class="btn" data-s="${s}" style="border-color:${HC[s] || 'var(--gold)'}!important;${s === stage ? `background:${HC[s] || 'var(--gold)'}!important;color:#08101f!important;font-weight:700` : ''}">${s} (${rows.filter(r => (s === 'All' || r.stage === s) && inRange(r)).length})</button>`).join('');
   const list = shown(); $('c-rbox').hidden = $('c-head').value !== 'Info';
   $('c-list').innerHTML = list.length ? table(['Sr.', 'Date', 'Name', 'Mobile', 'Headline', 'Zone', 'Response', 'Follow-up', 'Action'],
-    list.map((r, i) => [String(i + 1).padStart(3, '0'), nice(r.date), person(r), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, esc(r.stage), `<span class="chip" style="--c:${COLOR[r.zone]}">${esc(r.zone)}</span>`, r.stage === 'Info' ? esc(r.response) : '—', r.follow ? dmy(r.follow) + (r.done ? ' (done)' : '') : '-',
+    list.map((r, i) => [String(i + 1).padStart(3, '0'), nice(r.date), person(r), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, badge(r.stage), `<span class="chip" style="--c:${COLOR[r.zone]}">${esc(r.zone)}</span>`, r.stage === 'Info' ? esc(r.response) : '—', r.follow ? dmy(r.follow) + (r.done ? ' (done)' : '') : '-',
       ['next','edit','del'].filter(a => a !== 'next' || r.stage !== STAGES.at(-1)).map(a => `<button type="button" class="btn" data-a="${a}" data-id="${r.id}">${{next:'Next stage',edit:'Edit',del:'Delete'}[a]}</button>`).join(' ')])) : '<p class="u-note">Koi entry nahi. Upar form se add karo.</p>';
   const dates = [...new Set(rows.filter(inRange).map(r => r.date))].sort().reverse();
   $('c-report').innerHTML = table(['Date', ...STAGES, 'Total'], dates.map(d => { const day = rows.filter(r => r.date === d);
@@ -189,13 +195,13 @@ function profile() {
   const last = h.at(-1), resp = h.findLast(r => r.response)?.response || '—';
   const due = h.filter(r => r.follow && !r.done).sort((a, b) => a.follow.localeCompare(b.follow));
   const time = r => new Date(r.created).toLocaleDateString('en-CA') === r.date ? new Date(r.created).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) + '<br>' : '';
-  const ev = (when, icon, color, body) => `<div class="ev" style="--d:${color}"><div class="when">${when}</div><div class="ic">${icon}</div>${body}</div>`;
-  $('p-line').innerHTML = h.map(r => ev(time(r) + nice(r.date), ICON[r.stage], r === last ? '#1c6fe0' : '#aab4c5',
+  const ev = (when, icon, color, body) => `<div class="ev" style="--d:${color}"><div class="when">${when}</div><div class="ic" style="border-bottom:3px solid ${color}">${icon}</div>${body}</div>`;
+  $('p-line').innerHTML = h.map(r => ev(time(r) + nice(r.date), ICON[r.stage], HC[r.stage],
     `<details ${r === last ? 'open' : ''}><summary>${esc(r.stage)}${r === last ? '<span class="tag">Latest</span>' : ''}</summary>Zone: ${esc(r.zone)}<br>Response: ${esc(r.response || '—')}<br>Follow-up: ${r.follow ? nice(r.follow) + (r.done ? ' (done)' : '') : '—'}</details>`)).join('')
     + due.map(r => ev(nice(r.follow), '🔔', '#f0a91e', `<details><summary>Follow-up<span class="tag">${r.follow < today() ? 'Overdue' : 'Upcoming'}</span></summary>${esc(r.stage)} ke baad</details>`)).join('');
   const item = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
   $('p-info').innerHTML = `<div class="av2">${esc(last.name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())}</div><h2>${esc(last.name)}</h2><a href="tel:${esc(last.mobile)}">${esc(last.mobile)}</a>
-    <dl>${item('Current zone', `<span style="color:${COLOR[last.zone]}">${esc(last.zone)}</span>`)}${item('Latest headline', esc(last.stage))}${item('Response', esc(resp))}${item('Next follow-up', due[0] ? nice(due[0].follow) : '—')}${item('Previous activities', h.length - 1)}${item('First contact', nice(h[0].date))}</dl>`;
+    <dl>${item('Current zone', `<span style="color:${COLOR[last.zone]}">${esc(last.zone)}</span>`)}${item('Latest headline', badge(last.stage))}${item('Response', esc(resp))}${item('Next follow-up', due[0] ? nice(due[0].follow) : '—')}${item('Previous activities', h.length - 1)}${item('First contact', nice(h[0].date))}</dl>`;
 }
 $('crm-root').addEventListener('click', e => {
   const b = e.target.closest('[data-p]'); if (!b) return;
