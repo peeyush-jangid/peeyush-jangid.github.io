@@ -23,6 +23,10 @@ service cloud.firestore {
       }
     }
 
+    match /crmLeads/{id} {
+      allow read, write: if isOwner();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
