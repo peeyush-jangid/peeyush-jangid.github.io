@@ -10,16 +10,35 @@ const say = (m, bad) => { $('c-msg').textContent = m; $('c-msg').style.color = b
 let rows = [], stage = 'All', editId = '', from = null, F, db, stop;
 
 $('crm-root').innerHTML = `
+<style>
+#crm-root{container-type:inline-size}
+#crm-root h2{font-size:1rem!important}
+#crm-root .btn,#crm-root .admin-button{text-transform:none!important;letter-spacing:0!important;min-height:0!important;margin:0!important;padding:9px 14px!important;font-size:.84rem!important;border-radius:9px!important}
+#crm-root .card{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--inset);min-width:0;margin-bottom:16px}
+#crm-root .card>h2{margin:0 0 12px!important}
+#crm-root .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+#crm-root .kpi{border:1px solid var(--line);border-top:3px solid var(--c);border-radius:12px;padding:14px 16px;background:linear-gradient(160deg,color-mix(in srgb,var(--c) 18%,transparent),transparent 70%)}
+#crm-root .kpi small{color:var(--muted)}
+#crm-root .kpi b{display:block;font-size:2rem;line-height:1.2;color:var(--text)}
+#crm-root .duo{display:grid;grid-template-columns:1.4fr 1fr;gap:16px}
+#crm-root .pipe{display:grid;grid-template-columns:110px 1fr 28px;gap:10px;align-items:center;width:100%;background:none;border:0;padding:5px 0;color:var(--text);font:inherit;font-size:.82rem;text-align:left;cursor:pointer}
+#crm-root .bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--hover)}
+#crm-root table{font-variant-numeric:tabular-nums}
+#crm-root th{color:var(--muted);font-weight:600;background:var(--card2)}
+#crm-root tr:hover td{background:var(--hover)}
+#crm-root td .btn{padding:5px 10px!important;font-size:.78rem!important}
+#crm-root .chip{display:inline-block;padding:3px 10px;border-radius:99px;font-weight:600;font-size:.78rem;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+@container (max-width:760px){#crm-root .duo{grid-template-columns:1fr}#crm-root .kpis{grid-template-columns:1fr 1fr}}
+</style>
 <div class="ph"><div><h2>Calls CRM</h2><p>Stage chuno, entry dalo, date ke hisaab se dekho.</p></div><button id="c-xl" type="button" class="btn">Excel export (all records)</button></div>
 <p id="c-lock" class="u-note">Pehle <a href="#users">Registered users</a> section me owner account se sign in karo.</p>
 <div id="c-app" hidden>
-<div id="c-dash" class="stats"></div>
-<div id="c-split" style="overflow-x:auto;margin-bottom:16px"></div>
-<h2 style="margin:0 0 10px!important">Pending follow-ups</h2>
-<div id="c-fups" style="overflow:auto;max-height:260px;margin-bottom:18px"></div>
+<div id="c-dash" class="kpis"></div>
+<div class="duo"><div class="card"><h2>Activity pipeline</h2><div id="c-split"></div></div>
+<div class="card"><h2>Pending follow-ups</h2><div id="c-fups" style="overflow:auto;max-height:280px"></div></div></div>
 <h2 style="margin:0 0 10px!important">Activity Categories</h2>
 <div id="c-tabs" class="row-btns" style="margin:0 0 14px"></div>
-<form id="c-form" class="g2">
+<div class="card"><h2>New entry</h2><form id="c-form" class="g2">
  <div class="full"><label for="c-head">Headline (activity)</label><select id="c-head">${STAGES.map(s => `<option>${s}</option>`).join('')}</select></div>
  <div><label for="c-date">Date</label><input id="c-date" type="date" required></div>
  <div><label for="c-name">Name</label><input id="c-name" required maxlength="80"></div>
@@ -28,16 +47,17 @@ $('crm-root').innerHTML = `
  <div id="c-rbox"><label for="c-resp">Response</label><select id="c-resp"><option>A</option><option>B</option><option>C</option></select></div>
  <div><label for="c-fu">Next follow-up date (optional)</label><input id="c-fu" type="date"></div>
  <div class="full row-btns" style="margin:0"><button class="admin-button" id="c-save">Save entry</button><button type="button" class="btn" id="c-cancel">Clear</button><span id="c-msg" role="status"></span></div>
-</form>
-<h2 style="margin:20px 0 10px!important">Entries</h2>
+</form></div>
+<div class="card"><h2>Entries</h2>
 <div class="g2">
  <div><label for="c-from">From date</label><input id="c-from" type="date"></div><div><label for="c-to">To date</label><input id="c-to" type="date"></div>
  <div><label for="c-fz">Zone filter</label><select id="c-fz"><option value="">All zones</option><option>Hot</option><option>Warm</option><option>Cold</option></select></div>
  <div><label for="c-q">Search</label><input id="c-q" placeholder="Name ya mobile"></div>
 </div>
 <div id="c-list" style="overflow-x:auto;margin-top:12px"></div>
-<h2 style="margin:20px 0 10px!important">Date-wise report</h2>
-<div id="c-report" style="overflow-x:auto"></div>
+</div>
+<div class="card"><h2>Date-wise report</h2>
+<div id="c-report" style="overflow-x:auto"></div></div>
 </div>`;
 
 const inRange = r => (!$('c-from').value || r.date >= $('c-from').value) && (!$('c-to').value || r.date <= $('c-to').value);
@@ -47,10 +67,12 @@ const table = (head, body) => `<table style="width:100%;border-collapse:collapse
 
 function renderTop() {
   const all = rows.filter(inRange), count = (k, v) => all.filter(r => r[k] === v).length;
-  $('c-dash').innerHTML = [['Total', all.length], ...Object.keys(COLOR).map(z => [z, count('zone', z)])]
-    .map(([n, v]) => `<div class="stat"><small style="color:${COLOR[n] || ''}">${n}</small><b>${v}</b></div>`).join('');
-  $('c-split').innerHTML = table(['Headline', 'Hot', 'Warm', 'Cold', 'Total'], STAGES.map(s => { const a = all.filter(r => r.stage === s);
-    return [s, ...Object.keys(COLOR).map(z => a.filter(r => r.zone === z).length), a.length]; }));
+  $('c-dash').innerHTML = [['Total entries', all.length, 'var(--gold)'], ...Object.keys(COLOR).map(z => [z + ' leads', count('zone', z), COLOR[z]])]
+    .map(([n, v, c]) => `<div class="kpi" style="--c:${c}"><small>${n}</small><b>${v}</b></div>`).join('');
+  const max = Math.max(1, ...STAGES.map(s => count('stage', s)));
+  $('c-split').innerHTML = STAGES.map(s => { const a = all.filter(r => r.stage === s);
+    const parts = Object.keys(COLOR).map(z => [z, a.filter(r => r.zone === z).length]);
+    return `<button type="button" class="pipe" data-s="${s}" title="${parts.map(p => p.join(': ')).join(', ')}"><span>${s}</span><span class="bar">${parts.map(([z, n]) => `<i style="width:${n / max * 100}%;background:${COLOR[z]}"></i>`).join('')}</span><b>${a.length}</b></button>`; }).join('');
   const due = rows.filter(r => r.follow && !r.done).sort((a, b) => a.follow.localeCompare(b.follow)), now = today();
   $('c-fups').innerHTML = due.length ? table(['Follow-up', 'Status', 'Name', 'Mobile', 'Headline', 'Action'], due.map(r => [dmy(r.follow),
     r.follow < now ? '<b style="color:var(--redtxt)">Overdue</b>' : r.follow === now ? '<b style="color:var(--gt)">Aaj</b>' : 'Aane wala',
@@ -62,7 +84,7 @@ function render() {
   $('c-tabs').innerHTML = ['All', ...STAGES].map(s => `<button type="button" class="btn ${s === stage ? 'gold' : ''}" data-s="${s}">${s} (${rows.filter(r => (s === 'All' || r.stage === s) && inRange(r)).length})</button>`).join('');
   const list = shown(); $('c-rbox').hidden = $('c-head').value !== 'Info';
   $('c-list').innerHTML = list.length ? table(['Sr.', 'Date', 'Name', 'Mobile', 'Headline', 'Zone', 'Response', 'Follow-up', 'Action'],
-    list.map((r, i) => [String(i + 1).padStart(3, '0'), nice(r.date), esc(r.name), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, esc(r.stage), `<b style="color:${COLOR[r.zone]}">${esc(r.zone)}</b>`, r.stage === 'Info' ? esc(r.response) : '—', r.follow ? dmy(r.follow) + (r.done ? ' (done)' : '') : '-',
+    list.map((r, i) => [String(i + 1).padStart(3, '0'), nice(r.date), esc(r.name), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, esc(r.stage), `<span class="chip" style="--c:${COLOR[r.zone]}">${esc(r.zone)}</span>`, r.stage === 'Info' ? esc(r.response) : '—', r.follow ? dmy(r.follow) + (r.done ? ' (done)' : '') : '-',
       ['next','edit','del'].filter(a => a !== 'next' || r.stage !== STAGES.at(-1)).map(a => `<button type="button" class="btn" data-a="${a}" data-id="${r.id}">${{next:'Next stage',edit:'Edit',del:'Delete'}[a]}</button>`).join(' ')])) : '<p class="u-note">Koi entry nahi. Upar form se add karo.</p>';
   const dates = [...new Set(rows.filter(inRange).map(r => r.date))].sort().reverse();
   $('c-report').innerHTML = table(['Date', ...STAGES, 'Total'], dates.map(d => { const day = rows.filter(r => r.date === d);
@@ -71,7 +93,7 @@ function render() {
 function reset() { editId = ''; from = null; $('c-form').reset(); $('c-date').value = today(); $('c-head').value = stage === 'All' ? 'Info' : stage; $('c-save').textContent = 'Save entry'; }
 function fill(r) { $('c-name').value = r.name; $('c-mob').value = r.mobile; $('c-zone').value = r.zone; if (r.response) $('c-resp').value = r.response; }
 
-$('c-tabs').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { stage = b.dataset.s; reset(); say(''); render(); } };
+$('c-split').onclick = $('c-tabs').onclick = e => { const b = e.target.closest('[data-s]'); if (b) { stage = b.dataset.s; reset(); say(''); render(); } };
 ['c-from','c-to','c-fz','c-q'].forEach(id => $(id).addEventListener('input', render));
 $('c-fups').onclick = e => { const b = e.target.closest('[data-done]'); if (b) F.updateDoc(F.doc(db, 'crmLeads', b.dataset.done), { done: true }).catch(err => say(err.message, true)); };
 $('c-head').onchange = render;
