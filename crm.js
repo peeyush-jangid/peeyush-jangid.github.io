@@ -6,6 +6,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 const today = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0,10); };
 const dmy = s => s.split('-').reverse().join('-');
 const nice = s => new Date(s + 'T00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+const person = r => `<button type="button" class="who" data-p="${r.id}">${esc(r.name)}</button>`;
 const say = (m, bad) => { $('c-msg').textContent = m; $('c-msg').style.color = bad ? 'var(--redtxt)' : 'var(--greentxt)'; };
 let rows = [], stage = 'All', editId = '', from = null, F, db, stop;
 
@@ -76,7 +77,7 @@ function renderTop() {
   const due = rows.filter(r => r.follow && !r.done).sort((a, b) => a.follow.localeCompare(b.follow)), now = today();
   $('c-fups').innerHTML = due.length ? table(['Follow-up', 'Status', 'Name', 'Mobile', 'Headline', 'Action'], due.map(r => [dmy(r.follow),
     r.follow < now ? '<b style="color:var(--redtxt)">Overdue</b>' : r.follow === now ? '<b style="color:var(--gt)">Aaj</b>' : 'Aane wala',
-    esc(r.name), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, esc(r.stage),
+    person(r), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, esc(r.stage),
     `<button type="button" class="btn" data-done="${r.id}">Done</button>`])) : '<p class="u-note">Koi follow-up pending nahi.</p>';
 }
 function render() {
@@ -84,7 +85,7 @@ function render() {
   $('c-tabs').innerHTML = ['All', ...STAGES].map(s => `<button type="button" class="btn ${s === stage ? 'gold' : ''}" data-s="${s}">${s} (${rows.filter(r => (s === 'All' || r.stage === s) && inRange(r)).length})</button>`).join('');
   const list = shown(); $('c-rbox').hidden = $('c-head').value !== 'Info';
   $('c-list').innerHTML = list.length ? table(['Sr.', 'Date', 'Name', 'Mobile', 'Headline', 'Zone', 'Response', 'Follow-up', 'Action'],
-    list.map((r, i) => [String(i + 1).padStart(3, '0'), nice(r.date), esc(r.name), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, esc(r.stage), `<span class="chip" style="--c:${COLOR[r.zone]}">${esc(r.zone)}</span>`, r.stage === 'Info' ? esc(r.response) : '—', r.follow ? dmy(r.follow) + (r.done ? ' (done)' : '') : '-',
+    list.map((r, i) => [String(i + 1).padStart(3, '0'), nice(r.date), person(r), `<a href="tel:${esc(r.mobile)}">${esc(r.mobile)}</a>`, esc(r.stage), `<span class="chip" style="--c:${COLOR[r.zone]}">${esc(r.zone)}</span>`, r.stage === 'Info' ? esc(r.response) : '—', r.follow ? dmy(r.follow) + (r.done ? ' (done)' : '') : '-',
       ['next','edit','del'].filter(a => a !== 'next' || r.stage !== STAGES.at(-1)).map(a => `<button type="button" class="btn" data-a="${a}" data-id="${r.id}">${{next:'Next stage',edit:'Edit',del:'Delete'}[a]}</button>`).join(' ')])) : '<p class="u-note">Koi entry nahi. Upar form se add karo.</p>';
   const dates = [...new Set(rows.filter(inRange).map(r => r.date))].sort().reverse();
   $('c-report').innerHTML = table(['Date', ...STAGES, 'Total'], dates.map(d => { const day = rows.filter(r => r.date === d);
@@ -105,6 +106,7 @@ $('c-form').onsubmit = async e => {
   const head = $('c-head').value;
   const data = { stage: head, date: $('c-date').value, name, mobile, zone: $('c-zone').value, response: head === 'Info' ? $('c-resp').value : '', follow: $('c-fu').value };
   const key = m => m.slice(-10), old = rows.find(r => r.id === editId), prev = from;
+  data.pnote = old?.pnote || rows.find(r => r.mobile.slice(-10) === mobile.slice(-10) && r.pnote)?.pnote || '';
   data.done = old?.follow === data.follow && !!old.done;
   const dups = rows.filter(r => r.id !== editId && key(r.mobile) === key(mobile));
   const expected = prev && key(prev.mobile) === key(mobile) && !dups.some(r => r.stage === head);
@@ -149,6 +151,69 @@ $('c-xl').onclick = () => {
   document.head.appendChild(js);
 };
 
+// ---- Contact profile ----
+const ICON = { 'Info':'ℹ️', 'Invite':'✉️', 'Shortlist Call':'📞', 'Catch Up':'☕', 'Plan on Table':'🗓️', 'Plan on Zoom':'💻', 'New Number':'📱', 'Closing Call':'🤝' };
+let open = '';
+$('crm-root').insertAdjacentHTML('beforeend', `<style>
+#crm-root .who{background:none;border:0;padding:0;color:var(--gt);font:inherit;font-weight:700;cursor:pointer;text-decoration:underline}
+#c-prof{width:min(1000px,96vw);max-height:92vh;border:0;border-radius:18px;padding:20px;background:#f5f7fb;color:#14213a;overflow:auto}
+#c-prof::backdrop{background:rgba(3,10,25,.7)}
+#c-prof h2{color:#14213a!important;margin:0 0 14px!important;font-size:1.15rem!important}
+#c-prof .cols2{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;align-items:start}
+#c-prof .box{background:#fff;border-radius:14px;padding:18px;box-shadow:0 6px 22px rgba(20,40,80,.1)}
+#c-prof .ev{display:grid;grid-template-columns:84px 44px 1fr;gap:12px;margin-bottom:12px;--d:#aab4c5}
+#c-prof .when{text-align:right;font-size:.8rem;color:#6b7890;border-right:2px solid #dde3ee;padding-right:12px;position:relative}
+#c-prof .when::after{content:"";position:absolute;right:-8px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--d);border:2px solid #fff}
+#c-prof .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#fff;box-shadow:0 4px 12px rgba(20,40,80,.14)}
+#c-prof details{background:#fff;border:1px solid #e3e8f2;border-radius:12px;padding:12px 14px;font-size:.86rem;line-height:1.8}
+#c-prof details[open]{background:#eef5ff;border-color:#86b4f5}
+#c-prof summary{cursor:pointer;font-weight:700}
+#c-prof .tag{display:inline-block;margin-left:8px;padding:0 8px;border-radius:6px;font-size:.74rem;background:#e2efff;color:#1c5fc4}
+#c-prof dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+#c-prof dt{font-size:.76rem;color:#6b7890}
+#c-prof dd{margin:0;font-weight:600}
+#c-prof .av2{width:64px;height:64px;border-radius:14px;display:grid;place-items:center;background:#7b74e8;color:#fff;font-size:1.4rem;font-weight:700;margin-bottom:10px}
+#c-prof textarea{background:#f7f9fd!important;color:#14213a!important;border:1px solid #dde3ee!important;margin:4px 0 8px}
+#c-prof label{color:#6b7890!important}
+#c-prof .go{border:0;border-radius:9px;padding:10px 16px;background:#1c6fe0;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#c-prof .x{float:right;background:#e6ebf4;color:#14213a}
+@media(max-width:700px){#c-prof .cols2{grid-template-columns:1fr}#c-prof .ev{grid-template-columns:64px 1fr}#c-prof .ic{display:none}}
+</style>
+<dialog id="c-prof" aria-label="Contact profile"><button type="button" class="go x" id="p-x">Close</button>
+<div class="cols2"><div><h2>Activity Timeline</h2><div id="p-line"></div><button type="button" class="go" id="p-log">+ Log Activity</button></div>
+<div class="box"><div id="p-info"></div><label for="p-note">Personal notes</label><textarea id="p-note" rows="4" maxlength="2000"></textarea><button type="button" class="go" id="p-save">Save notes</button> <span id="p-msg" role="status"></span></div></div></dialog>`);
+
+const history = () => { const base = rows.find(r => r.id === open); return base ? rows.filter(r => r.mobile.slice(-10) === base.mobile.slice(-10)).sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created) : []; };
+function profile() {
+  const h = history(); if (!h.length) return $('c-prof').close();
+  const last = h.at(-1), resp = h.findLast(r => r.response)?.response || '—';
+  const due = h.filter(r => r.follow && !r.done).sort((a, b) => a.follow.localeCompare(b.follow));
+  const time = r => new Date(r.created).toLocaleDateString('en-CA') === r.date ? new Date(r.created).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) + '<br>' : '';
+  const ev = (when, icon, color, body) => `<div class="ev" style="--d:${color}"><div class="when">${when}</div><div class="ic">${icon}</div>${body}</div>`;
+  $('p-line').innerHTML = h.map(r => ev(time(r) + nice(r.date), ICON[r.stage], r === last ? '#1c6fe0' : '#aab4c5',
+    `<details ${r === last ? 'open' : ''}><summary>${esc(r.stage)}${r === last ? '<span class="tag">Latest</span>' : ''}</summary>Zone: ${esc(r.zone)}<br>Response: ${esc(r.response || '—')}<br>Follow-up: ${r.follow ? nice(r.follow) + (r.done ? ' (done)' : '') : '—'}</details>`)).join('')
+    + due.map(r => ev(nice(r.follow), '🔔', '#f0a91e', `<details><summary>Follow-up<span class="tag">${r.follow < today() ? 'Overdue' : 'Upcoming'}</span></summary>${esc(r.stage)} ke baad</details>`)).join('');
+  const item = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  $('p-info').innerHTML = `<div class="av2">${esc(last.name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase())}</div><h2>${esc(last.name)}</h2><a href="tel:${esc(last.mobile)}">${esc(last.mobile)}</a>
+    <dl>${item('Current zone', `<span style="color:${COLOR[last.zone]}">${esc(last.zone)}</span>`)}${item('Latest headline', esc(last.stage))}${item('Response', esc(resp))}${item('Next follow-up', due[0] ? nice(due[0].follow) : '—')}${item('Previous activities', h.length - 1)}${item('First contact', nice(h[0].date))}</dl>`;
+}
+$('crm-root').addEventListener('click', e => {
+  const b = e.target.closest('[data-p]'); if (!b) return;
+  open = b.dataset.p; $('p-msg').textContent = '';
+  $('p-note').value = history().find(r => r.pnote)?.pnote || '';
+  profile(); $('c-prof').showModal();
+});
+$('p-x').onclick = () => $('c-prof').close();
+$('p-save').onclick = async () => {
+  const pnote = $('p-note').value.trim();
+  try { await Promise.all(history().map(r => F.updateDoc(F.doc(db, 'crmLeads', r.id), { pnote }))); $('p-msg').textContent = 'Saved.'; }
+  catch (err) { $('p-msg').textContent = 'Save nahi hua: ' + err.message; }
+};
+$('p-log').onclick = () => {
+  const last = history().at(-1); $('c-prof').close();
+  reset(); fill(last); from = last; render(); $('c-form').scrollIntoView();
+};
+
 reset();
 const base = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-';
 const [A, Au, Fs] = await Promise.all(['app','auth','firestore'].map(n => import(base + n + '.js')));
@@ -157,9 +222,11 @@ F = Fs; db = Fs.getFirestore(app);
 Au.onAuthStateChanged(Au.getAuth(app), user => {
   $('c-lock').hidden = !!user; $('c-app').hidden = !user;
   stop?.(); stop = null; rows = [];
+  if (!user) $('c-prof').close();
   if (user) render();
   if (user) stop = Fs.onSnapshot(Fs.collection(db, 'crmLeads'), snap => {
     rows = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => a.date.localeCompare(b.date) || a.created - b.created);
-    render();
+    render(); if ($('c-prof').open) profile();
   }, err => say('Data load nahi hua (Firestore rules check karo): ' + err.message, true));
 });
+
